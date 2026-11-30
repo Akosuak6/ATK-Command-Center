@@ -14,9 +14,9 @@ export function CheckBox({ on, label, onClick }: { on: boolean; label: string; o
   );
 }
 
-export function CheckRow({ num, text, done, tag, sub, onToggle, onEdit, onDelete, extra }: {
+export function CheckRow({ num, text, done, tag, sub, onToggle, onEdit, onDelete, onOpen, extra }: {
   num?: string; text: string; done: boolean; tag?: string; sub?: string;
-  onToggle: () => void; onEdit?: (text: string) => void; onDelete?: () => void; extra?: ReactNode;
+  onToggle: () => void; onEdit?: (text: string) => void; onDelete?: () => void; onOpen?: () => void; extra?: ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
@@ -41,7 +41,8 @@ export function CheckRow({ num, text, done, tag, sub, onToggle, onEdit, onDelete
           )}
         </span>
       ) : (
-        <button type="button" className="crow-text" onClick={() => { if (onEdit) { setDraft(text); setEditing(true); } else onToggle(); }} aria-label={onEdit ? `Edit ${text}` : `${done ? 'Mark not done' : 'Check off'} ${text}`}>
+        <button type="button" className="crow-text" onClick={() => { if (onOpen) onOpen(); else if (onEdit) { setDraft(text); setEditing(true); } else onToggle(); }}
+          aria-label={onOpen ? `Open ${text}` : onEdit ? `Edit ${text}` : `${done ? 'Mark not done' : 'Check off'} ${text}`}>
           <span>{text}</span>
           {sub && <span className="crow-sub">{sub}</span>}
         </button>
@@ -53,13 +54,15 @@ export function CheckRow({ num, text, done, tag, sub, onToggle, onEdit, onDelete
   );
 }
 
-export function CheckRows({ items, onToggle, onEdit, onDelete, onAdd, addLabel, empty, doneLabel = 'Show done' }: {
+export function CheckRows({ items, onToggle, onEdit, onDelete, onOpen, onAdd, addLabel, addExtra, empty, doneLabel = 'Show done' }: {
   items: CheckItem[];
   onToggle: (id: string) => void;
   onEdit?: (id: string, text: string) => void;
   onDelete?: (id: string) => void;
+  onOpen?: (id: string) => void; // tapping the text opens the item instead of editing it in place
   onAdd?: (text: string) => void;
   addLabel?: string;
+  addExtra?: ReactNode; // shown beside Add while you type, like a kind picker
   empty?: string;
   doneLabel?: string;
 }) {
@@ -77,7 +80,8 @@ export function CheckRows({ items, onToggle, onEdit, onDelete, onAdd, addLabel, 
     <div className="crows">
       {open.map((i, n) => (
         <CheckRow key={i.id} num={String(n + 1).padStart(2, '0')} text={i.text} done={false} tag={i.tag} sub={i.sub}
-          onToggle={() => onToggle(i.id)} onEdit={onEdit ? (t) => onEdit(i.id, t) : undefined} onDelete={onDelete ? () => onDelete(i.id) : undefined} />
+          onToggle={() => onToggle(i.id)} onEdit={onEdit ? (t) => onEdit(i.id, t) : undefined} onDelete={onDelete ? () => onDelete(i.id) : undefined}
+          onOpen={onOpen ? () => onOpen(i.id) : undefined} />
       ))}
       {open.length === 0 && empty && <p className="empty">{empty}</p>}
       {onAdd && (
@@ -85,6 +89,7 @@ export function CheckRows({ items, onToggle, onEdit, onDelete, onAdd, addLabel, 
           <span className="crow-num" aria-hidden="true">+</span>
           <label className="sr" htmlFor={`add-${addLabel}`}>{addLabel}</label>
           <input id={`add-${addLabel}`} className="crow-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={addLabel} />
+          {draft.trim() && addExtra}
           {draft.trim() && <button type="submit" className="btn2">Add</button>}
         </form>
       )}
@@ -95,7 +100,11 @@ export function CheckRows({ items, onToggle, onEdit, onDelete, onAdd, addLabel, 
       )}
       {showDone && done.map((i) => (
         <div key={i.id} className="crow done">
-          <span className="crow-text" style={{ cursor: 'default' }}><span>{i.text}</span></span>
+          {onOpen ? (
+            <button type="button" className="crow-text" onClick={() => onOpen(i.id)} aria-label={`Open ${i.text}`}><span>{i.text}</span>{i.sub && <span className="crow-sub">{i.sub}</span>}</button>
+          ) : (
+            <span className="crow-text" style={{ cursor: 'default' }}><span>{i.text}</span>{i.sub && <span className="crow-sub">{i.sub}</span>}</span>
+          )}
           <button type="button" className="btn-text" onClick={() => onToggle(i.id)}>Put it back</button>
         </div>
       ))}

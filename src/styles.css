@@ -1028,3 +1028,14 @@ button.scell:not(:disabled):hover, button.scell:focus-visible { outline: 2px sol
 .today-nav { display: flex; align-items: center; gap: 6px; flex: none; }
 .today-nav .icon-btn { width: 36px; height: 36px; }
 .today-nav .icon-btn:disabled { opacity: 0.35; cursor: default; }
+
+/* A kind picker beside Add in a check row list */
+.crow-add .crow-kind { flex: 0 0 auto; width: auto; max-width: 128px; min-height: 40px; padding: 0 8px; font-size: 14px; }
+.bucket-sheet { gap: 10px; }
+@media (max-width: 760px) {
+  .bucket-stats > :nth-child(-n+2) { flex: 1 1 calc(50% - 6px); min-width: 0; }
+  .bucket-stats > :nth-child(-n+2) .quip { display: none; }
+  .bucket-stats .stat { padding: 12px 14px; gap: 4px; }
+  .bucket-stats .num { font-size: 28px; }
+  .bucket-stats > :nth-child(3) .num { font-size: 20px; }
+}

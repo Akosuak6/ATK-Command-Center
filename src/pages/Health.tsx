@@ -9,6 +9,7 @@ import { ImagePicker } from '../components/ImagePicker';
 import { logoFromWebsite } from '../lib/preview';
 import { ListEditor, TableEditor, type FieldDef } from '../components/ListEditor';
 import { useFocusItem } from '../components/Search';
+import { CheckRows } from '../components/CheckRows';
 import type { Workout } from '../lib/hevy';
 import { onDay } from '../lib/calendars';
 import { SCORES, classCost, classScore, creditValue, scoreText, studioScores, type ClassPassPlan, type GymMembership } from '../lib/ratings';
@@ -653,7 +654,6 @@ export function PhotoPlaceholder({ word, seed }: { word: string; seed: string })
 }
 
 const TIMING_TAG: Record<string, string> = { AM: 't-money', Midday: 't-money', PM: 't-work' };
-const WISH_TAG: Record<string, string> = { Book: 't-social', Try: 't-health', Buy: 't-money', Schedule: 't-work' };
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function streak(dates: string[], today = todayISO()) {
@@ -669,9 +669,10 @@ export function HealthRoutines() {
   const skincare = useTable(db.skincare, 'order');
   const habits = useTable(db.habits, 'order');
   const wishlist = useTable(db.wishlist);
+  const [wishTag, setWishTag] = useState<WishItem['tag']>('Try');
   const care = useTable(db.care, 'order');
   const supLog = useMeta<string[]>('supplementLog', []);
-  const [edit, setEdit] = useState<'' | 'sup' | 'skin' | 'habits' | 'wish' | 'care'>('');
+  const [edit, setEdit] = useState<'' | 'sup' | 'skin' | 'habits' | 'care'>('');
   const today = todayISO();
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
 
@@ -751,18 +752,21 @@ export function HealthRoutines() {
       <CareCard items={care} onEdit={() => setEdit('care')} />
 
       <section className="card" aria-labelledby="wish-h">
-        <div className="row"><h2 className="h2" id="wish-h">Self care to try</h2><span className="sub">Wishlist</span></div>
-        <div>
-          {wishlist.map((x) => (
-            <div className="line" key={x.id}>
-              <button type="button" className="prio-toggle" aria-pressed={x.done} onClick={() => db.wishlist.update(x.id, { done: !x.done })}>
-                <Checkbox on={x.done} /><span className={x.done ? 'done-text' : ''}>{x.text}</span>
-              </button>
-              <span className={`tag ${WISH_TAG[x.tag] ?? 't-plain'}`}>{x.tag}</span>
-            </div>
-          ))}
-        </div>
-        <EditButton label="Edit wishlist" onClick={() => setEdit('wish')} />
+        <h2 className="h2" id="wish-h">Self care to try</h2>
+        <CheckRows
+          items={wishlist.map((x) => ({ id: x.id, text: x.text, done: x.done, tag: x.tag }))}
+          onToggle={(id) => { const x = wishlist.find((w) => w.id === id); if (x) void db.wishlist.update(id, { done: !x.done }); }}
+          onEdit={(id, text) => void db.wishlist.update(id, { text })}
+          onDelete={(id) => void db.wishlist.delete(id)}
+          onAdd={(text) => void db.wishlist.add({ id: uid(), text, tag: wishTag, done: false })}
+          addLabel="Add something to try"
+          addExtra={(
+            <select className="field crow-kind" aria-label="Kind" value={wishTag} onChange={(e) => setWishTag(e.target.value as WishItem['tag'])}>
+              {(['Try', 'Book', 'Buy', 'Schedule'] as const).map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          )}
+          doneLabel="Tried"
+        />
       </section>
 
       <TableEditor<Supplement>
@@ -785,11 +789,6 @@ export function HealthRoutines() {
         fields={[{ key: 'title', label: 'Reminder', wide: true }, { key: 'kind', label: 'Kind', type: 'select', options: [{ value: 'yearly', label: 'Yearly checkup' }, { value: 'todo', label: 'One time to do' }] }, { key: 'last', label: 'Last visit (yearly checkups)', type: 'date' }, { key: 'done', label: 'Done (to dos)', type: 'checkbox' }, { key: 'note', label: 'Note (optional)', wide: true, placeholder: 'Doctor, office, or what to ask' }, { key: 'order', label: 'Order', type: 'number' }]}
         itemName={(x) => x.title} addLabel="Add a reminder" make={() => ({ order: care.length + 1, title: '', kind: 'todo', done: false })}
       />
-      <TableEditor<WishItem>
-        title="Edit wishlist" open={edit === 'wish'} onClose={() => setEdit('')} table={db.wishlist} rows={wishlist}
-        fields={[{ key: 'text', label: 'Idea', wide: true }, { key: 'tag', label: 'Tag', type: 'select', options: ['Book', 'Try', 'Buy', 'Schedule'].map((v) => ({ value: v, label: v })) }]}
-        itemName={(x) => x.text} addLabel="Add an idea" make={() => ({ text: '', tag: 'Try', done: false })}
-      />
     </div>
   );
 }
@@ -799,7 +798,7 @@ function CareCard({ items, onEdit }: { items: CareItem[]; onEdit: () => void }) 
   const toast = useToast();
   const today = todayISO();
   const isChecked = (c: CareItem) => (c.kind === 'todo' ? !!c.done : !!c.last && careNext(c) > today);
-  const sorted = [...items].sort((a, b) => Number(isChecked(a)) - Number(isChecked(b)) || a.order - b.order);
+  const sorted = [...items].sort((a, b) => a.order - b.order);
   const open = items.filter((c) => !isChecked(c)).length;
 
   const toggle = (c: CareItem) => {
@@ -819,25 +818,19 @@ function CareCard({ items, onEdit }: { items: CareItem[]; onEdit: () => void }) 
   return (
     <section className="card" aria-labelledby="care-h">
       <div className="row"><h2 className="h2" id="care-h">Doctor reminders</h2><span className="sub">{items.length ? (open ? `${open} to take care of` : 'All set') : ''}</span></div>
-      <div>
-        {sorted.map((c) => {
-          const on = isChecked(c);
+      {/* Done to dos and checkups that are set for the year tuck away; a checkup comes back when it is due. */}
+      <CheckRows
+        items={sorted.map((c) => {
           const st = status(c);
-          return (
-            <div className="line" key={c.id}>
-              <button type="button" className="prio-toggle" aria-pressed={on} onClick={() => toggle(c)}>
-                <Checkbox on={on} />
-                <span className="line-main">
-                  <span className={on && c.kind === 'todo' ? 'done-text' : ''}>{c.title}</span>
-                  <span className={`sub${st.bad ? ' bad-text' : ''}`}>{st.text}{c.note ? `. ${c.note}` : ''}</span>
-                </span>
-              </button>
-              <span className={`tag ${c.kind === 'yearly' ? 't-health' : 't-plain'}`}>{c.kind === 'yearly' ? 'Yearly' : 'To do'}</span>
-            </div>
-          );
+          return { id: c.id, text: c.title, done: isChecked(c), tag: c.kind === 'yearly' ? 'Yearly' : 'To do', sub: `${st.text}${c.note ? `. ${c.note}` : ''}` };
         })}
-        {items.length === 0 && <p className="empty">Add checkups and appointments to keep track of.</p>}
-      </div>
+        onToggle={(id) => { const c = items.find((x) => x.id === id); if (c) toggle(c); }}
+        onEdit={(id, title) => void db.care.update(id, { title })}
+        onDelete={(id) => void db.care.delete(id)}
+        onAdd={(title) => void db.care.add({ id: uid(), order: items.length + 1, title, kind: 'todo', done: false })}
+        addLabel="Add a reminder"
+        doneLabel="Taken care of"
+      />
       <EditButton label="Edit doctor reminders" onClick={onEdit} />
     </section>
   );
