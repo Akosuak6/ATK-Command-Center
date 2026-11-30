@@ -3,7 +3,7 @@ import { SECTIONS, hrefFor, sectionById, useRoute, type SectionId } from './lib/
 import { useMeta } from './lib/db';
 import { bannerDate, daysBetween, nextMonth, shortDate, timeOfDate, todayISO } from './lib/format';
 import type { MoneySnapshot } from './lib/types';
-import { IconDump, IconHealth, IconHome, IconMoney, IconSettings, IconSocial, IconWork } from './components/Icons';
+import { IconDump, IconHealth, IconHome, IconMoney, IconSearch, IconSettings, IconSocial, IconWork } from './components/Icons';
 import { TrendCards } from './components/TrendCards';
 import { SearchResults } from './components/Search';
 import { BackupReminder } from './pages/Settings';
@@ -46,6 +46,8 @@ export default function App() {
   const route = useRoute();
   const def = sectionById(route.section);
   const [query, setQuery] = useState('');
+  // On a phone, search opens from an icon, so the field does not take a row on every page.
+  const [searchOpen, setSearchOpen] = useState(false);
   const sample = useMeta<boolean>('sampleData', false);
 
   useEffect(() => {
@@ -63,7 +65,8 @@ export default function App() {
   const search = (id: string) => (
     <div className="search">
       <label htmlFor={id} className="sr">Search everything</label>
-      <input id={id} type="search" className="field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search everything" autoComplete="off" />
+      <input id={id} type="search" className="field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search everything" autoComplete="off"
+        autoFocus={id === 'gsearch2'} onBlur={() => { if (id === 'gsearch2' && !query.trim()) setSearchOpen(false); }} />
     </div>
   );
 
@@ -91,12 +94,15 @@ export default function App() {
               <span className="brand-name">Akosua's</span>
               <span className="brand-script">command center</span>
             </a>
-            <a className="icon-btn" href={hrefFor('settings')} aria-label="Settings and backups"><IconSettings /></a>
+            <span className="mobile-actions">
+              <button type="button" className="icon-btn" aria-label="Search everything" aria-expanded={searchOpen || !!query} onClick={() => setSearchOpen((x) => !x)}><IconSearch /></button>
+              <a className="icon-btn" href={hrefFor('settings')} aria-label="Settings and backups"><IconSettings /></a>
+            </span>
           </div>
-          {search('gsearch2')}
+          {(searchOpen || query) && search('gsearch2')}
         </div>
 
-        <section aria-label="Page cover" className={`cover${def.id === 'home' ? '' : ' slim'}`}>
+        <section aria-label="Page cover" className={`cover${def.id === 'home' ? ' home' : ' slim'}`}>
           <div className="cover-stripe" aria-hidden="true" />
           <svg className="cover-art" aria-hidden="true" width="300" height="170" viewBox="0 0 300 170">
             <path d="M30 170 V100 a45 45 0 0 1 90 0 V170" fill="none" stroke="#BDB2A0" strokeWidth="2" />

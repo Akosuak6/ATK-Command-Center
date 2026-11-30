@@ -768,3 +768,204 @@ dialog.sheet[open] { display: flex; flex-direction: column; overflow: hidden; }
 .kw-remove { width: 40px; height: 44px; border: none; background: transparent; color: inherit; opacity: 0.7; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 0 999px 999px 0; }
 .kw-remove:hover { opacity: 1; }
 .kw-remove svg { width: 16px; height: 16px; }
+
+/* Home header: the clock and one view switcher for the whole page */
+.home-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.home-clock { display: flex; gap: 10px; flex: none; }
+.home-clock .flip { width: 96px; height: 96px; }
+.home-clock .flip-num { font-size: 48px; }
+.home-period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; flex: 1 1 320px; min-width: 0; }
+
+.scell { height: 22px; border-radius: 5px; border: 1px solid var(--border-2); background: transparent; }
+.scell.s-done { background: var(--accent); border-color: var(--accent); }
+.scell.s-part { background: color-mix(in srgb, var(--accent) calc(var(--lvl, 0.5) * 100%), transparent); border-color: var(--accent); }
+.scell.s-miss { border-color: var(--border-2); }
+.scell.s-open { border: 2px dashed var(--accent); }
+.scell.s-ahead { opacity: 0.35; }
+.scell.s-none { border-style: dotted; opacity: 0.5; }
+.pace { position: relative; height: 22px; border-radius: 6px; background: transparent; border: 1px solid var(--border-2); overflow: hidden; }
+.pace-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: 0.85; }
+.pace-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--rust); }
+
+/* Check rows: numbered, tap the text to edit, the box to check off */
+.crows { display: flex; flex-direction: column; gap: 8px; }
+.crow { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 10px; background: var(--surface-3); border: 1px solid var(--border); min-height: 56px; }
+.crow-num { font-weight: 700; font-size: 14px; color: var(--accent); font-variant-numeric: tabular-nums; width: 22px; flex: none; }
+.crow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; background: transparent; border: none; padding: 0; text-align: left; color: var(--ink); font: inherit; font-size: 15px; cursor: text; }
+.crow-text:disabled { cursor: default; color: var(--ink); }
+.crow-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crow.done .crow-text > span:first-child { text-decoration: line-through; color: var(--muted); }
+.crow-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 8px; border-radius: 4px; background: var(--accent); color: var(--bg); flex: none; }
+.crow-box { width: 32px; height: 32px; flex: none; border-radius: 7px; border: 1.5px solid var(--border-2); background: transparent; color: var(--bg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.crow-box.on { background: var(--accent); border-color: var(--accent); }
+.crow-edit { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.crow-edit .field { flex: 1; min-height: 40px; }
+.crow-add { border-style: dashed; background: transparent; }
+.crow-input { flex: 1; min-width: 0; border: none; background: transparent; color: var(--ink); font: inherit; font-size: 15px; min-height: 36px; outline: none; }
+.crow-input::placeholder { color: var(--muted); }
+.crow-plus { min-height: 32px; padding: 0 10px; flex: none; }
+.crow-more { align-self: flex-start; margin-left: -8px; }
+
+/* Calendar: a week of days, or months of dots */
+.cal { display: flex; flex-direction: column; gap: 14px; }
+.cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-wday { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 108px; padding: 8px 6px; border-radius: 10px; background: var(--surface-3); border: 1px solid var(--border); color: var(--ink); cursor: pointer; text-align: left; font: inherit; min-width: 0; }
+.cal-wd { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.cal-num { font-family: var(--serif); font-size: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.cal-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-chip { font-size: 10px; font-weight: 600; line-height: 1.2; padding: 3px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--bg); }
+.cal-more { font-size: 10px; color: var(--muted); padding-left: 4px; }
+.cal-week .cal-dots { display: none; }
+.cal-wday.today, .cal-day.today { border-color: var(--accent); }
+.cal-wday.picked, .cal-day.picked { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-months { display: grid; gap: 14px; }
+.cal-months.n3 { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.cal-months.n12 { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.cal-month { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cal-mname { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-grid .cal-wd { padding-bottom: 2px; }
+.cal-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-height: 48px; padding: 6px 2px; border-radius: 8px; background: transparent; border: 1px solid transparent; color: var(--ink); cursor: pointer; font: inherit; }
+.cal-day.busy { background: var(--surface-3); border-color: var(--border); }
+.cal-day .cal-num { font-family: var(--sans); font-size: 13px; }
+.cal-month.small .cal-day { min-height: 22px; padding: 2px 0; border-radius: 4px; gap: 1px; }
+.cal-month.small .cal-day .cal-num { font-size: 10px; }
+.cal-dots { display: flex; gap: 3px; }
+.cdot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.d-work, .cal-chip.d-work { background: var(--accent); }
+.d-health, .cal-chip.d-health { background: var(--tag-health-ink); }
+.d-money, .cal-chip.d-money { background: var(--tag-money-ink); }
+.d-social, .cal-chip.d-social { background: var(--tag-social-ink); }
+.d-learn, .cal-chip.d-learn { background: var(--tag-learn-ink); }
+.d-plain, .cal-chip.d-plain { background: var(--muted); }
+.cal-detail { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--divider); }
+@media (max-width: 640px) {
+  .cal-wday { min-height: 64px; padding: 6px 2px; }
+  .cal-week .cal-chips { display: none; }
+  .cal-week .cal-dots { display: flex; justify-content: center; }
+}
+@media (max-width: 640px) { .home-head { gap: 12px; } .home-clock .flip { width: 72px; height: 72px; } .home-clock .flip-num { font-size: 36px; } }
+.recent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 0 16px; }
+
+/* View switcher as one segmented control */
+.seg .chips { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 12px; border: 1px solid var(--border-2); background: var(--surface-3); }
+.seg .chip { border: none; border-radius: 9px; min-height: 40px; padding: 0 14px; background: transparent; }
+.seg .chip[aria-pressed='true'] { background: var(--accent); color: var(--bg); box-shadow: none; }
+
+/* Summary tiles: a big number over a small calendar of squares */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.tile { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); color: var(--ink); text-decoration: none; min-width: 0; transition: transform 0.12s ease; }
+.tile:active { transform: scale(0.98); }
+.tile-val { font-family: var(--serif); font-size: 34px; line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile-sub { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.tile-grid { display: grid; gap: 3px; margin-top: auto; padding-top: 10px; }
+.tile-grid .scell { height: auto; aspect-ratio: 1; border-radius: 4px; }
+.scell.s-blank { border: none; background: transparent; }
+.tile .pace { margin-top: auto; height: 14px; }
+:root[data-theme='moody'] .tiles a.tile.tile { color: var(--ink); }
+
+/* Today: how much is logged, the streak, then the rows */
+.today-hero { display: flex; align-items: center; gap: 18px; }
+.today-big { font-family: var(--serif); font-size: 64px; line-height: 0.9; font-variant-numeric: tabular-nums; flex: none; }
+.today-big small { font-size: 24px; color: var(--muted); margin-left: 2px; }
+.today-side { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.today-segs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.today-segs i { height: 10px; border-radius: 3px; background: var(--surface-3); border: 1px solid var(--border-2); transition: background 0.2s ease; }
+.today-segs i.on { background: var(--accent); border-color: var(--accent); }
+.today-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.streak { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-2); color: var(--ink-2); }
+.streak.hot { background: color-mix(in srgb, var(--rust) 22%, transparent); border-color: var(--rust); color: var(--ink); }
+.today-side .quip { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--ink-2); }
+
+/* Checking something off feels like something */
+@keyframes crow-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.crow-box.on { animation: crow-pop 0.22s ease-out; }
+.crow.done { background: color-mix(in srgb, var(--accent) 7%, var(--surface-3)); }
+.crow { transition: background 0.2s ease; }
+.crow:active { transform: scale(0.99); }
+@media (prefers-reduced-motion: reduce) { .crow-box.on { animation: none; } .crow:active, .tile:active { transform: none; } }
+
+/* The time as a line of type, shown on phones in place of the flip clock */
+.home-now { display: none; }
+
+@media (max-width: 760px) {
+  /* On a phone, Home opens on the date and time; the banner would only repeat the tab name. */
+  .cover.home { display: none; }
+  .home-now { display: flex; flex-direction: column; gap: 4px; }
+  .home-head { padding: 16px; gap: 12px; }
+  .home-clock { display: none; }
+  .home-time { display: flex; align-items: baseline; gap: 6px; font-family: var(--serif); font-size: 46px; line-height: 1; }
+  .home-time small { font-family: var(--sans); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
+  .home-period { flex-basis: 100%; }
+  .home-period .plan-title { width: 100%; }
+  .seg { width: 100%; }
+  .home-period { gap: 8px; }
+  .home-period .seg { order: -1; }
+  .home-period .plan-title { justify-content: space-between; }
+  .home-period .plan-title .icon-btn { width: 36px; height: 36px; }
+  .home-period .plan-title .h2 { font-size: 18px; }
+  .home-period .plan-title > .stack-s { flex-direction: row; align-items: baseline; gap: 8px; flex: 1; justify-content: center; }
+  .seg .chips { display: grid; width: 100%; }
+  /* Tiles swipe sideways, so the summary is one band and today's log sits right under it. */
+  .tiles { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+  .tiles::-webkit-scrollbar { display: none; }
+  .tile { flex: 0 0 42%; scroll-snap-align: start; scroll-margin-left: 16px; }
+  .crow { min-height: 60px; padding-left: 14px; }
+  .crow-box { width: 38px; height: 38px; border-radius: 9px; }
+  .today-big { font-size: 58px; }
+}
+
+.mobile-actions { display: flex; gap: 8px; }
+
+.tile-edit { display: none; text-align: left; font: inherit; cursor: pointer; }
+@media (max-width: 760px) {
+  /* One line for the time and date, so the summary and today's log come up sooner. */
+  .home-now { flex-direction: row; align-items: baseline; justify-content: space-between; width: 100%; }
+  .home-now .lbl { order: 2; }
+  .home-time { font-size: 30px; }
+  .home-time small { font-size: 11px; }
+  .summary-head { display: none; }
+  .tile-edit { display: flex; flex: 0 0 34%; }
+}
+
+/* Quarter and year: a contribution grid, one square per day */
+.tile-grid.heat { grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+.tile-grid.heat .scell { border-radius: 2px; border-width: 0; background: var(--border); }
+.tile-grid.heat .scell.s-done { background: var(--accent); }
+.tile-grid.heat .scell.s-part { background: color-mix(in srgb, var(--accent) calc(var(--lvl, 0.5) * 100%), var(--border)); }
+.tile-grid.heat .scell.s-miss { background: var(--border-2); }
+.tile-grid.heat .scell.s-open { background: transparent; box-shadow: inset 0 0 0 1px var(--accent); }
+.tile-grid.heat .scell.s-ahead { opacity: 0.45; }
+.tile-grid.heat .scell.s-blank { background: transparent; }
+.tiles.h-quarter { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.tiles.h-year { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+.tiles.h-year .tile-grid.heat { gap: 1px; }
+@media (max-width: 760px) {
+  .tiles.h-quarter .tile { flex-basis: 70%; }
+  .tiles.h-year .tile { flex-basis: 88%; }
+  .tiles.h-quarter .tile-edit, .tiles.h-year .tile-edit { flex-basis: 34%; }
+}
+
+/* Reading log sheet */
+.read-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--surface-3)); font-size: 14px; font-weight: 600; }
+.read-book { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface-3); border: 1px solid var(--border); }
+.read-book img, .read-cover { width: 48px; height: 72px; flex: none; object-fit: cover; border-radius: 3px 6px 6px 3px; background: var(--border-2); }
+.read-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.read-info strong { font-family: var(--serif); font-size: 17px; font-weight: 500; }
+.read-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.read-actions .btn { min-height: 40px; padding: 0 14px; }
+
+.today-big small { font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.today-cap { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.today-bar { display: block; height: 10px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border-2); overflow: hidden; }
+.today-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s ease; }
+
+.cal-day.out { opacity: 0.25; cursor: default; }
+
+/* Tiles: the name opens the tab, each square logs its day */
+.tile-link { display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
+:root[data-theme='moody'] .tiles a.tile-link.tile-link { color: var(--ink); }
+button.scell { padding: 0; font: inherit; cursor: pointer; min-width: 0; }
+button.scell:disabled { cursor: default; }
+button.scell:not(:disabled):hover, button.scell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tile-grid.heat button.scell:not(:disabled):hover { outline-width: 1px; }

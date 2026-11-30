@@ -846,7 +846,7 @@ function CareCard({ items, onEdit }: { items: CareItem[]; onEdit: () => void }) 
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const daysOf = (x: SkincareStep) => x.days.split(/[\s,]+/).filter(Boolean);
 const runsOn = (x: SkincareStep, dow: string) => !x.days.trim() || daysOf(x).includes(dow);
-const nightName = (pm: SkincareStep[], dow: string) => pm.find((x) => x.theme && x.days && daysOf(x).includes(dow))?.theme ?? 'Night routine';
+export const nightName = (pm: SkincareStep[], dow: string) => pm.find((x) => x.theme && x.days && daysOf(x).includes(dow))?.theme ?? 'Night routine';
 const FACIAL_BUFFER = 2; // days before and after a facial with no exfoliation
 
 function SkincareCard({ steps, onEdit }: { steps: SkincareStep[]; onEdit: () => void }) {

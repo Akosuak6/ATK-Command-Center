@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { shortDate, timeOfDate, todayISO } from '../lib/format';
+import { shortDate, timeOfDate, toISO, todayISO } from '../lib/format';
 import { useSyncStatus, type SyncStatus } from '../lib/sync';
 
 export function syncText(s: SyncStatus): { text: string; dot: '' | 'off' | 'warn' | 'bad' } {
-  const when = (iso: string) => `${iso.slice(0, 10) === todayISO() ? '' : `${shortDate(iso.slice(0, 10))} `}${timeOfDate(iso)}`;
+  // The local day of the sync, not the UTC one (which runs a day ahead in the evening in New York).
+  const when = (iso: string) => { const day = toISO(new Date(iso)); return `${day === todayISO() ? '' : `${shortDate(day)} `}${timeOfDate(iso)}`; };
   const waiting = s.pending ? `, ${s.pending} change${s.pending === 1 ? '' : 's'} waiting` : '';
   switch (s.state) {
     case 'syncing': return { text: 'Syncing', dot: '' };

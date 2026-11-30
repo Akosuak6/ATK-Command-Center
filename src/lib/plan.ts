@@ -29,12 +29,15 @@ export function periodFor(h: Horizon, offset = 0, ref = todayISO()): Period {
     return { key: `M:${start.slice(0, 7)}`, start, end, title, range: `${name} ${first.getFullYear()}` };
   }
   if (h === 'quarter') {
-    const first = new Date(y, Math.floor(m / 3) * 3 + offset * 3, 1);
-    const q = Math.floor(first.getMonth() / 3) + 1;
-    const start = toISO(first);
-    const end = lastDay(first.getFullYear(), first.getMonth() + 2);
-    const title = offset === 0 ? 'This quarter' : offset === 1 ? 'Next quarter' : `Q${q} ${first.getFullYear()}`;
-    return { key: `Q:${first.getFullYear()}-Q${q}`, start, end, title, range: `Q${q} ${first.getFullYear()}, ${MONTHS_LONG[first.getMonth()].slice(0, 3)} to ${MONTHS_LONG[first.getMonth() + 2].slice(0, 3)}` };
+    // Exactly 90 days: the last 90 ending today, stepping 90 days at a time (ahead of today is the next 90).
+    const end = addDays(ref, offset * 90);
+    const start = addDays(end, -89);
+    const title = offset === 0 ? 'Last 90 days' : offset === 1 ? 'Next 90 days' : offset === -1 ? 'The 90 days before' : `90 days to ${shortDate(end)}`;
+    // To-dos stay with the calendar quarter the window ends in, so they do not move every day.
+    const e = parseISO(end);
+    const q = Math.floor(e.getMonth() / 3) + 1;
+    const range = start.slice(0, 4) === end.slice(0, 4) ? `${shortDate(start)} to ${shortDate(end)}` : `${shortDate(start)}, ${start.slice(0, 4)} to ${shortDate(end)}, ${end.slice(0, 4)}`;
+    return { key: `Q:${e.getFullYear()}-Q${q}`, start, end, title, range };
   }
   const year = y + offset;
   return { key: `Y:${year}`, start: `${year}-01-01`, end: `${year}-12-31`, title: offset === 0 ? 'This year' : offset === 1 ? 'Next year' : String(year), range: String(year) };
@@ -145,4 +148,30 @@ export function goalQuip(done: number, total: number, h: Horizon) {
   if (done === 0) return 'Start with the easiest one';
   if (done / total >= 0.5) return 'More than halfway there';
   return `${total - done} to go, keep the streak alive`;
+}
+
+// Everything on each day between start and end, for the calendar: dated items on their day, and
+// calendar events and trips that run over several days on every day they cover.
+export function dayMap(src: PlanSources, start: string, end: string, hide: (m: Milestone) => boolean = () => false) {
+  const map = new Map<string, Milestone[]>();
+  const push = (m: Milestone) => {
+    if (m.date < start || m.date > end || hide(m)) return;
+    const list = map.get(m.date);
+    if (list) list.push(m); else map.set(m.date, [m]);
+  };
+  for (const m of milestones(src, start, end)) push(m);
+  const spread = (from: string, to: string, make: (d: string) => Milestone) => {
+    let d = addDays(from, 1) > start ? addDays(from, 1) : start;
+    for (let i = 0; d <= to && d <= end && i < 400; i++, d = addDays(d, 1)) push(make(d));
+  };
+  for (const e of src.calendar) {
+    // An event that started before this range and is still going shows from the range's first day.
+    if (e.end && e.end > e.date) spread(e.date, e.end, (d) => ({ id: `cal-${e.id}-${d}`, date: d, title: e.title, detail: 'Continues', area: e.area }));
+  }
+  for (const t of src.trips) {
+    if (t.date && t.endDate && t.endDate > t.date) {
+      spread(t.date, t.endDate, (d) => ({ id: `trip-${t.id}-${d}`, date: d, title: t.name, detail: 'Trip', area: 'Experiences', href: hrefFor('money', 'trips', t.id) }));
+    }
+  }
+  return map;
 }
