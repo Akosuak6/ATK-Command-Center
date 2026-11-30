@@ -111,6 +111,25 @@ const TERMS = {
     '=SS ?2\\d', '=AW ?2\\d', '=FW ?2\\d', 'resort 20\\d\\d', 'pre-fall', 'street style', 'Lyst', 'Heuritech', 'Trendalytics',
     'Pinterest Predicts', 'TikTok trends?'
   ],
+  OSCARS: [
+    'Oscars', 'Academy Awards?', 'Oscar[- ](?:nominated|nominations?|nominees?|winners?|winning|race|buzz|contenders?|campaign|season|predictions?|night|ceremony|shortlists?|hopefuls?|frontrunners?)'
+  ],
+  GLOBES: ['Golden Globes?', 'Golden Globe Awards?', 'Globes? (?:nominations?|nominees?|winners?|race)'],
+  SAG: ['SAG Awards?', 'SAG-AFTRA Awards?', 'Screen Actors Guild Awards?', 'Actor Awards', '=SAG (?:nominations?|nominees?|winners?)'],
+  CRITICS: ["Critics'? Choice"],
+  EMMYS: ['Emmys', 'Emmy Awards?', 'Emmy[- ](?:nominated|nominations?|nominees?|winners?|winning|race|predictions?|night)'],
+  SPIRIT: ['Spirit Awards?', 'Independent Spirit'],
+  GOTHAM: ['Gotham Awards?'],
+  GUILD: [
+    'Directors Guild (?:of America )?Awards?', '=DGA Awards?', 'Producers Guild (?:of America )?Awards?', '=PGA Awards?',
+    'Writers Guild (?:of America )?Awards?', '=WGA Awards?'
+  ],
+  AWARD_ANY: [
+    'Oscars', 'Academy Awards?', 'Golden Globes?', 'SAG Awards?', 'Actor Awards', "Critics'? Choice", 'Emmys', 'Emmy Awards?',
+    'Spirit Awards?', 'Gotham Awards?', 'Guild Awards?', 'awards? season', 'nominat\\w+', 'shortlists?', 'contenders?', 'predictions?',
+    'Oscar[- ](?:nominated|winning|race|buzz|season|night)', 'Emmy[- ](?:nominated|winning)'
+  ],
+  DOCS: ['documentar(?:y|ies)', 'docuseries', 'docs?'],
   TREND_STRONG: [
     'WGSN', 'trend forecast\\w*', 'trend forecasters?', 'Pantone', 'Coloro', 'colou?r of the year', 'Pinterest Predicts', 'Heuritech',
     'Trendalytics', 'Lyst Index', 'micro-?trends?', 'trend cycles?'
@@ -138,7 +157,16 @@ export const TOPICS = [
   { id: 'trend-forecasting', label: 'Trend forecasting', group: 'fashion', rules: [['TREND_STRONG'], ['@fashion', 'TREND']] },
   { id: 'fashion-tech', label: 'Fashion and tech', group: 'fashion', cross: 'tech', rules: [['@fashion', 'TECH']] },
   { id: 'fashion-ai', label: 'Fashion and AI', group: 'fashion', cross: 'ai', rules: [['@fashion', 'AI']] },
-  { id: 'fashion-consumer', label: 'Fashion and consumers', group: 'fashion', cross: 'consumer', rules: [['@fashion', 'FASHION_CONSUMER']] }
+  { id: 'fashion-consumer', label: 'Fashion and consumers', group: 'fashion', cross: 'consumer', rules: [['@fashion', 'FASHION_CONSUMER']] },
+  { id: 'oscars', label: 'Oscars', group: 'film', rules: [['OSCARS']] },
+  { id: 'golden-globes', label: 'Golden Globes', group: 'film', rules: [['GLOBES']] },
+  { id: 'sag-awards', label: 'SAG Awards', group: 'film', rules: [['SAG']] },
+  { id: 'critics-choice', label: "Critics' Choice", group: 'film', rules: [['CRITICS']] },
+  { id: 'emmys', label: 'Emmys', group: 'film', rules: [['EMMYS']] },
+  { id: 'spirit-awards', label: 'Spirit Awards', group: 'film', rules: [['SPIRIT']] },
+  { id: 'gotham-awards', label: 'Gotham Awards', group: 'film', rules: [['GOTHAM']] },
+  { id: 'guild-awards', label: 'Guild awards', group: 'film', rules: [['GUILD']] },
+  { id: 'documentaries', label: 'Documentaries', group: 'film', rules: [['DOCS', 'AWARD_ANY']] }
 ];
 
 export const TOPIC_BY_ID = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
@@ -148,6 +176,7 @@ export const LENSES = [
   { id: 'all', label: 'For you', topics: TOPICS.map((t) => t.id) },
   { id: 'health', label: 'Healthcare', topics: TOPICS.filter((t) => t.group === 'health').map((t) => t.id) },
   { id: 'fashion', label: 'Fashion', topics: TOPICS.filter((t) => t.group === 'fashion').map((t) => t.id) },
+  { id: 'film', label: 'Film and TV', topics: TOPICS.filter((t) => t.group === 'film').map((t) => t.id) },
   { id: 'ai', label: 'AI', topics: TOPICS.filter((t) => t.cross === 'ai').map((t) => t.id) },
   { id: 'consumer', label: 'Consumers', topics: TOPICS.filter((t) => t.cross === 'consumer').map((t) => t.id) }
 ];

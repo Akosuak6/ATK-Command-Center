@@ -1,3 +1,4 @@
+import { setPublicZone, usePublicZone } from '../lib/publicZone';
 import { useEffect, useState } from 'react';
 import { exportBackup, importBackup, setMeta, useMeta } from '../lib/db';
 import { getSyncStatus, resetDevice, signOut, syncNow, useSyncStatus } from '../lib/sync';
@@ -34,6 +35,17 @@ async function downloadBackup() {
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function PublicZoneCard() {
+  const on = usePublicZone();
+  return (
+    <section className="card" aria-labelledby="pz-h">
+      <h2 className="h2" id="pz-h">Public zone</h2>
+      <p className="body">Hides Money and Health on this device.</p>
+      <Chips label="Public zone" value={on ? 'on' : 'off'} onChange={(v) => setPublicZone(v === 'on')} options={[{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }]} />
+    </section>
+  );
 }
 
 export function SettingsPage() {
@@ -75,6 +87,7 @@ export function SettingsPage() {
         <p className="body">Moody, the default, is near black navy with your chrome. Light is linen and navy. Your choice is saved on this device, so the phone and laptop can each have their own.</p>
         <Chips label="Look" value={theme} onChange={(t) => { setTheme(t); setThemeState(t); }} options={[{ value: 'light', label: 'Light' }, { value: 'moody', label: 'Moody' }]} />
       </section>
+      <PublicZoneCard />
       <CalendarsCard />
       <section className="card" aria-labelledby="sync-h">
         <h2 className="h2" id="sync-h">Sync</h2>

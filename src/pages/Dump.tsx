@@ -1,27 +1,36 @@
 import { useState, type ClipboardEvent } from 'react';
 import { db, uid, useMeta, useTable } from '../lib/db';
-import { hostOf, normalizeUrl, shortDate, titleFromUrl, todayISO } from '../lib/format';
+import { hostOf, normalizeUrl, titleFromUrl, todayISO } from '../lib/format';
 import { readThisYear } from '../lib/calc';
 import type { Book, DumpItem, DumpType, Shelf } from '../lib/types';
 import { Chips, EditButton, Sheet, StarText, Stars, resizeBlob, useToast } from '../components/ui';
 import { TableEditor, type FieldDef } from '../components/ListEditor';
 import { useFocusItem } from '../components/Search';
-import { IconTrash } from '../components/Icons';
 import { previewWithCover } from '../lib/preview';
+import { shortBlurb } from '../lib/blurb';
 import { bookshopSearch, lookupBook, type BookInfo } from '../lib/books';
 import { linkKind } from '../lib/links';
-import { LinkMedia } from '../components/LinkMedia';
 import { BookListPanel, isTikTokLink, useBookList } from '../components/BookListPanel';
 
-// YouTube links become Videos and Pinterest links become Pinterest, unless you chose otherwise.
+// What a link is, from its address: YouTube, TikTok and reels are Videos, Substack posts are Substacks,
+// LinkedIn posts are New perspectives and pins are Pinterest. Anything else keeps the fallback.
 export function typeForLink(url: string, fallback: DumpType): DumpType {
-  const k = linkKind(normalizeUrl(url)).kind;
-  return k === 'youtube' ? 'Video' : k === 'pinterest' ? 'Pinterest' : fallback;
+  const u = normalizeUrl(url);
+  const k = linkKind(u).kind;
+  if (k === 'youtube') return 'Video';
+  if (k === 'pinterest') return 'Pinterest';
+  let host = '';
+  let route = '';
+  try { const p = new URL(u); host = p.hostname.replace(/^(www|m)\./, '').toLowerCase(); route = p.pathname; } catch { return fallback; }
+  if (/(^|\.)substack\.com$/.test(host) || /^\/p\/[\w-]+\/?$/.test(route)) return 'Substack';
+  if (/(^|\.)tiktok\.com$/.test(host) || host === 'vimeo.com' || (host === 'instagram.com' && /^\/(reel|reels|tv)\//.test(route))) return 'Video';
+  if (/(^|\.)linkedin\.com$/.test(host) || host === 'lnkd.in') return 'Perspective';
+  return fallback;
 }
 
 export const DUMP_TYPES: DumpType[] = ['Article', 'Think piece', 'Substack', 'Perspective', 'Film', 'TV show', 'Video', 'Pinterest'];
 export const DUMP_LABEL: Record<string, string> = { Article: 'Article', 'Think piece': 'Think piece', Substack: 'Substack', Perspective: 'New perspective', Film: 'Film', 'TV show': 'TV show', Video: 'Video', Pinterest: 'Pinterest' };
-const DUMP_PLURAL: Record<string, string> = { Article: 'Articles', 'Think piece': 'Think pieces', Substack: 'Substacks', Perspective: 'New perspectives', Film: 'Films', 'TV show': 'TV shows', Video: 'Videos', Pinterest: 'Pinterest' };
+export const DUMP_PLURAL: Record<string, string> = { Article: 'Articles', 'Think piece': 'Think pieces', Substack: 'Substacks', Perspective: 'New perspectives', Film: 'Films', 'TV show': 'TV shows', Video: 'Videos', Pinterest: 'Pinterest' };
 export const DUMP_TAG: Record<string, string> = { Article: 't-learn', 'Think piece': 't-work', Substack: 't-money', Perspective: 't-social', Film: 't-health', 'TV show': 't-health', Video: 't-work', Pinterest: 't-social' };
 
 export async function addDumpItem(input: { url?: string; type?: DumpType; title?: string; note?: string; photo?: string }) {
@@ -37,7 +46,8 @@ export async function addDumpItem(input: { url?: string; type?: DumpType; title?
     note: (input.note ?? '').trim(),
     rating: 0,
     comments: [],
-    photo: input.photo
+    photo: input.photo,
+    added: new Date().toISOString()
   };
   await db.dump.add(item);
   if (url) void fillFromLink(item.id, url, !given, !input.photo);
@@ -51,127 +61,10 @@ export async function fillFromLink(id: string, url: string, title: boolean, cove
   if (title && p.title) patch.title = p.title;
   if (title && p.siteName) patch.source = p.siteName;
   if (cover && p.cover) patch.photo = p.cover;
+  const blurb = shortBlurb(p.description);
+  if (blurb && blurb.slice(0, 50).toLowerCase() !== (p.title ?? '').slice(0, 50).toLowerCase()) patch.blurb = blurb;
   if (Object.keys(patch).length) await db.dump.update(id, patch);
   return Boolean(p.cover);
-}
-
-export function DumpAll({ focus }: { focus?: string }) {
-  const dump = useTable(db.dump, 'date', true);
-  const toast = useToast();
-  const [form, setForm] = useState<{ url: string; type: DumpType; title: string; note: string }>({ url: '', type: 'Article', title: '', note: '' });
-  const [filter, setFilter] = useState<'All' | 'Watchlist' | DumpType>('All');
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [editingD, setEditingD] = useState<DumpItem | null>(null);
-  useFocusItem(focus, dump.length > 0);
-
-  const isScreen = (d: DumpItem) => d.type === 'Film' || d.type === 'TV show';
-  const shown = dump.filter((d) => filter === 'All' || (filter === 'Watchlist' ? isScreen(d) && !d.watched : d.type === filter));
-  const toWatch = dump.filter((d) => isScreen(d) && !d.watched).length;
-
-  const submit = async () => {
-    if (!form.url.trim() && !form.title.trim()) {
-      toast('Paste a link or give it a title first');
-      return;
-    }
-    setForm({ url: '', type: form.type, title: '', note: '' });
-    setFilter('All');
-    await addDumpItem(form);
-    toast('Dumped');
-  };
-
-  const addComment = (d: DumpItem) => {
-    const text = (drafts[d.id] ?? '').trim();
-    if (!text) return;
-    void db.dump.update(d.id, { comments: [...d.comments, { text, date: todayISO() }] });
-    setDrafts({ ...drafts, [d.id]: '' });
-  };
-
-  return (
-    <div className="stack">
-      <form className="card" aria-labelledby="paste-h" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <div className="row row-wrap"><h2 className="h2" id="paste-h">Paste a link</h2><span className="sub">Articles, think pieces, Substacks, films, TV, anything worth keeping</span></div>
-        <label htmlFor="dlink" className="sr">Link</label>
-        <input id="dlink" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" className="field" value={form.url} onChange={(e) => { const url = e.target.value; const k = linkKind(normalizeUrl(url)).kind; setForm({ ...form, url, type: k === 'other' ? form.type : typeForLink(url, form.type) }); }} placeholder="Paste any link, even YouTube or Pinterest" style={{ minHeight: 52, fontSize: 16 }} />
-        {(form.url.trim() || form.title.trim() || form.note.trim()) && (<>
-        <div className="form-grid">
-          <div className="form-col">
-            <label htmlFor="dtype" className="lbl">What is it</label>
-            <select id="dtype" className="field" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as DumpType })}>
-              {DUMP_TYPES.map((t) => <option key={t} value={t}>{DUMP_LABEL[t]}</option>)}
-            </select>
-          </div>
-          <div className="form-col">
-            <label htmlFor="dtitle" className="lbl">Title (optional)</label>
-            <input id="dtitle" type="text" className="field" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Leave blank to use the link" />
-          </div>
-        </div>
-        <label htmlFor="dnote" className="lbl">My take (optional)</label>
-        <textarea id="dnote" rows={2} className="area" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="What stuck with you" />
-        </>)}
-        <button type="submit" className="btn">Dump it</button>
-      </form>
-
-      <Chips label="Filter by type" value={filter} onChange={setFilter} options={[{ value: 'All', label: 'All' }, { value: 'Watchlist', label: `To watch (${toWatch})` }, ...DUMP_TYPES.map((t) => ({ value: t, label: DUMP_PLURAL[t] }))]} />
-
-      {shown.length === 0 && <p className="empty">Nothing here yet.</p>}
-      <div className="masonry">
-        {shown.map((d) => (
-          <article className={`card${d.photo || linkKind(d.url).kind === 'youtube' ? ' has-cover' : ''}`} style={{ gap: 10 }} key={d.id} id={`item-${d.id}`}>
-            <LinkMedia url={d.url} cover={d.photo} title={d.title} />
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-              <span className={`tag ${DUMP_TAG[d.type] ?? 't-plain'}`}>{DUMP_LABEL[d.type] ?? d.type}</span>
-              <span className="sub" style={{ flex: 1 }}>{d.source} · {shortDate(d.date)}</span>
-              <button type="button" className="icon-btn" style={{ border: 'none', background: 'transparent', width: 36, height: 36 }} aria-label={`Delete ${d.title}`} onClick={() => { if (confirm(`Delete "${d.title}"?`)) void db.dump.delete(d.id); }}>
-                <IconTrash />
-              </button>
-            </div>
-            {d.url ? (
-              <a href={d.url} target="_blank" rel="noopener noreferrer" className="dump-title">{d.title}</a>
-            ) : (
-              <span className="dump-title">{d.title}</span>
-            )}
-            {d.note && <div className="my-take"><strong>My take:</strong> {d.note}</div>}
-            {isScreen(d) && (
-              <div className="row" style={{ alignItems: 'center' }}>
-                <span className={`tag ${d.watched ? 't-plain' : 't-work'}`}>{d.watched ? 'Watched' : 'To watch'}</span>
-                <button type="button" className="btn-text" onClick={() => db.dump.update(d.id, { watched: !d.watched })}>{d.watched ? 'Back to the watchlist' : 'Mark as watched'}</button>
-              </div>
-            )}
-            <Stars small label={`Rating for ${d.title}`} value={d.rating} onPick={(n) => db.dump.update(d.id, { rating: n })} />
-            {d.comments.map((c, i) => (
-              <div className="comment" key={i}><span>{c.text}</span><span className="sub" style={{ whiteSpace: 'nowrap' }}>{shortDate(c.date)}</span></div>
-            ))}
-            <div className="card-actions">
-              <EditButton label={`Edit ${d.title}`} onClick={() => setEditingD(d)} />
-              {!d.photo && d.url && (
-                <button type="button" className="btn-text" onClick={async () => {
-                  toast('Looking for a cover');
-                  const found = await fillFromLink(d.id, d.url, false, true);
-                  toast(found ? 'Cover added' : 'No cover found. Tap Edit to paste one.');
-                }}>Find a cover</button>
-              )}
-            </div>
-            <form className="inline-add" onSubmit={(e) => { e.preventDefault(); addComment(d); }}>
-              <label htmlFor={`cm-${d.id}`} className="sr">Add a thought about {d.title}</label>
-              <input id={`cm-${d.id}`} type="text" className="field" value={drafts[d.id] ?? ''} onChange={(e) => setDrafts({ ...drafts, [d.id]: e.target.value })} placeholder="Add a thought" />
-              <button type="submit" className="btn2">Post</button>
-            </form>
-          </article>
-        ))}
-      </div>
-      <TableEditor<DumpItem>
-        title="Edit item" open={!!editingD} onClose={() => setEditingD(null)} table={db.dump} rows={editingD ? [editingD] : []}
-        fields={[
-          { key: 'photo', label: 'Cover photo', type: 'image' },
-          { key: 'title', label: 'Title', wide: true },
-          { key: 'type', label: 'What is it', type: 'select', options: DUMP_TYPES.map((t) => ({ value: t, label: DUMP_LABEL[t] })) },
-          { key: 'url', label: 'Link', wide: true },
-          { key: 'note', label: 'My take', type: 'textarea' }
-        ]}
-        itemName={(x) => `"${x.title}"`}
-      />
-    </div>
-  );
 }
 
 const COVERS = ['#0F1A2E', '#6B4A33', '#556233', '#1C2A47', '#8A6A4A'];

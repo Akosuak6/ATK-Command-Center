@@ -11,6 +11,7 @@
 export const GROUP_LABELS = {
   health: 'Healthcare news',
   fashion: 'Fashion and retail',
+  film: 'Film and TV awards',
   search: 'Topic searches (Google News)',
   keywords: 'Your keywords (Google News)',
   linkedin: 'LinkedIn articles (via Google News)',
@@ -51,6 +52,14 @@ export const SOURCES = [
   { id: 'modern-retail', name: 'Modern Retail', url: 'https://www.modernretail.co/feed/', domain: '', keep: 'match', group: 'fashion', weight: 1.05 },
   { id: 'retail-dive', name: 'Retail Dive', url: 'https://www.retaildive.com/feeds/news/', domain: '', keep: 'match', group: 'fashion', weight: 0.95 },
   { id: 'fashion-law', name: 'The Fashion Law', url: 'https://www.thefashionlaw.com/feed/', domain: 'fashion', keep: 'all', topics: ['fashion-consumer'], group: 'fashion', weight: 1.1 },
+
+  // Film and TV awards. Only stories about an award show are kept.
+  { id: 'gold-derby', name: 'Gold Derby', url: 'https://www.goldderby.com/feed/', domain: '', keep: 'match', group: 'film', weight: 1.05 },
+  { id: 'variety-awards', name: 'Variety', url: 'https://variety.com/v/awards/feed/', domain: '', keep: 'match', group: 'film', weight: 1.05 },
+  { id: 'deadline-awards', name: 'Deadline', url: 'https://deadline.com/v/awards/feed/', domain: '', keep: 'match', group: 'film', weight: 1 },
+  { id: 'indiewire-awards', name: 'IndieWire', url: 'https://www.indiewire.com/c/awards/feed/', domain: '', keep: 'match', group: 'film', weight: 1.05 },
+  { id: 'thr-awards', name: 'The Hollywood Reporter', url: 'https://www.hollywoodreporter.com/t/awards/feed/', domain: '', keep: 'match', group: 'film', weight: 1 },
+  gn('gn-awards', 'Award season', 'Oscars OR "Golden Globes" OR "SAG Awards" OR "Actor Awards" OR "Critics Choice" OR "Spirit Awards" OR "Gotham Awards" OR Emmys nominations', '', [], { keep: 'match', group: 'film' }),
 
   // Topic searches. Google News reads full articles, so these catch stories whose headlines never name the topic,
   // and publishers without a feed of their own (WGSN, The Business of Fashion, Vogue Business).

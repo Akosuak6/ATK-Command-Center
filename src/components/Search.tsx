@@ -4,6 +4,7 @@ import { db, useMeta, useTable } from '../lib/db';
 import { feedDb } from '../lib/feed';
 import { hrefFor } from '../lib/router';
 import { DUMP_TAG, DUMP_LABEL } from '../pages/Dump';
+import { hiddenInPublic, usePublicZone } from '../lib/publicZone';
 
 interface Result { kind: string; title: string; where: string; tag: string; href: string }
 
@@ -18,6 +19,7 @@ export function SearchResults({ query, onDone }: { query: string; onDone: () => 
   const feedPulled = useLiveQuery(() => feedDb.items.orderBy('date').reverse().toArray(), []);
   const feedPosts = useTable(db.feedPosts, 'date', true);
   const feedHidden = useMeta<string[]>('feedHidden', []);
+  const publicZone = usePublicZone();
   const q = query.trim().toLowerCase();
   const has = (...parts: (string | undefined)[]) => parts.join(' ').toLowerCase().includes(q);
 
@@ -51,7 +53,13 @@ export function SearchResults({ query, onDone }: { query: string; onDone: () => 
   [...feedPosts, ...(feedPulled ?? [])]
     .filter((f) => !hiddenFeed.has(f.id) && has(f.title, f.summary, f.source, f.author))
     .slice(0, 8)
-    .forEach((f) => results.push({ kind: f.kind === 'linkedin' ? 'LinkedIn' : 'Story', title: f.title, where: 'Feed', tag: 'tag t-plain', href: hrefFor('dump', 'feed', f.id) }));
+    .forEach((f) => results.push({ kind: f.kind === 'linkedin' ? 'LinkedIn' : 'Story', title: f.title, where: 'Feed', tag: 'tag t-plain', href: hrefFor('dump', 'all', f.id) }));
+
+  if (publicZone) {
+    const keep = results.filter((r) => !hiddenInPublic(r.href.replace(/^#\/?/, '').split('/')[0]));
+    results.length = 0;
+    results.push(...keep);
+  }
 
   return (
     <section className="card" aria-labelledby="results-title">
@@ -75,7 +83,8 @@ export function SearchResults({ query, onDone }: { query: string; onDone: () => 
 export function useFocusItem(id: string | undefined, ready: boolean) {
   useEffect(() => {
     if (!id || !ready) return;
-    const el = document.getElementById(`item-${id}`);
+    const found = document.getElementById(`item-${id}`);
+    const el = found?.closest<HTMLElement>('.card') ?? found;
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.classList.remove('flash');

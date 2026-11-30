@@ -9,6 +9,7 @@ import { db, getMeta, setMeta } from './db';
 import { hostOf, normalizeUrl, shortDate, titleFromUrl } from './format';
 import { coverFromImageUrl, fetchPreview } from './preview';
 import { addDumpItem } from '../pages/Dump';
+import { shortBlurb } from './blurb';
 import { classify, TOPIC_BY_ID, TOPICS } from '../../scraper/lib/topics.js';
 import { compileKeywords, matchKeywords, normalizeKeywords } from '../../scraper/lib/keywords.js';
 import type { DumpType, FeedItem, FeedSettings, FeedSourceStatus } from './types';
@@ -206,7 +207,7 @@ export function topicTagClass(id: string) {
   if (!t) return 'tag t-plain';
   if (t.cross === 'ai') return 'tag t-learn';
   if (t.cross === 'consumer') return 'tag t-money';
-  return t.group === 'health' ? 'tag t-health' : 'tag t-social';
+  return t.group === 'health' ? 'tag t-health' : t.group === 'film' ? 'tag t-work' : 'tag t-social';
 }
 
 // The intersections first (they are the rarer, more specific tags), then the rest in topic order.
@@ -229,9 +230,10 @@ export function timeAgo(iso: string, now = Date.now()) {
 export async function saveToDump(item: FeedItem) {
   const already = await db.dump.filter((d) => d.url === item.url).first();
   if (already) return already.id;
-  const type: DumpType = item.kind === 'linkedin' ? 'Perspective' : item.kind === 'newsletter' ? 'Substack' : 'Article';
+  const type: DumpType = item.work ?? (item.kind === 'linkedin' ? 'Perspective' : item.kind === 'newsletter' ? 'Substack' : 'Article');
   const d = await addDumpItem({ url: item.url, type, title: item.title });
-  await db.dump.update(d.id, { source: item.source });
+  // The story's summary becomes its blurb, so it stays after the story leaves the feed.
+  await db.dump.update(d.id, { source: item.source, ...(item.summary ? { blurb: shortBlurb(item.summary) } : {}) });
   // The feed already knows the story's image; keep a resized copy so the Dump card has a cover offline.
   if (item.image) {
     void coverFromImageUrl(item.image).then((photo) => { if (photo) void db.dump.update(d.id, { photo }); });

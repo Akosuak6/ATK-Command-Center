@@ -16,6 +16,8 @@ export interface DumpItem {
   comments: DumpComment[];
   photo?: string; // cover image
   watched?: boolean; // films and TV shows: false means still on your watchlist
+  blurb?: string; // a line or two on what it is, from its page or Wikipedia; '' when none was found
+  added?: string; // when it was saved, ISO date and time
 }
 
 export type Shelf = 'Read' | 'Reading' | 'Want to read';
@@ -354,6 +356,9 @@ export interface FeedItem {
   firstSeen: string; // when it first reached this device
   read?: boolean;
   manual?: boolean; // pasted by you
+  awards?: string[]; // award picks: "Oscars: won Best Picture and 2 more"
+  work?: 'Film' | 'TV show'; // award picks: saved to your watchlist as this
+  doc?: boolean; // award picks: a documentary
 }
 
 // Your feed keywords, sources and topic choices. Stored in meta 'feedSettings', so every device shares them.

@@ -9,7 +9,7 @@ import { SearchResults } from './components/Search';
 import { BackupReminder } from './pages/Settings';
 import { HomeToday, HomeGoals } from './pages/Home';
 import { HomeBucket } from './pages/Bucket';
-import { DumpAll, Bookshelf } from './pages/Dump';
+import { Bookshelf } from './pages/Dump';
 import { Feed } from './pages/Feed';
 import { MoneyOverview, MoneyBudget, MoneyGoals, TripPlanner } from './pages/Money';
 import { HealthClasses, HealthRoutines } from './pages/Health';
@@ -18,6 +18,7 @@ import { SocialCalendar } from './pages/Social';
 import { WorkContacts } from './pages/Work';
 import { SettingsPage } from './pages/Settings';
 import { SyncLine } from './components/SyncStatus';
+import { hiddenInPublic, setPublicZone, usePublicZone } from './lib/publicZone';
 
 const NAV_ICONS: Record<string, () => ReactElement> = {
   home: IconHome, dump: IconDump, money: IconMoney, health: IconHealth, social: IconSocial, work: IconWork, settings: IconSettings
@@ -27,8 +28,7 @@ const PAGES: Record<string, (p: { param?: string }) => ReactNode> = {
   'home/today': () => <HomeToday />,
   'home/goals': () => <HomeGoals />,
   'home/bucket': ({ param }) => <HomeBucket focus={param} />,
-  'dump/all': ({ param }) => <DumpAll focus={param} />,
-  'dump/feed': ({ param }) => <Feed focus={param} />,
+  'dump/all': ({ param }) => <Feed focus={param} />,
   'dump/books': ({ param }) => <Bookshelf focus={param} />,
   'money/overview': () => <MoneyOverview />,
   'money/budget': () => <MoneyBudget />,
@@ -49,6 +49,8 @@ export default function App() {
   // On a phone, search opens from an icon, so the field does not take a row on every page.
   const [searchOpen, setSearchOpen] = useState(false);
   const sample = useMeta<boolean>('sampleData', false);
+  const publicZone = usePublicZone();
+  const blocked = publicZone && hiddenInPublic(def.id);
 
   useEffect(() => {
     setQuery('');
@@ -81,9 +83,10 @@ export default function App() {
         </a>
         {search('gsearch')}
         <nav className="navlist" aria-label="Sections">
-          {SECTIONS.filter((s) => s.id !== 'settings').map((s) => <NavLink key={s.id} id={s.id} label={s.label} current={route.section === s.id} />)}
+          {SECTIONS.filter((s) => s.id !== 'settings' && !(publicZone && hiddenInPublic(s.id))).map((s) => <NavLink key={s.id} id={s.id} label={s.label} current={route.section === s.id} />)}
           <NavLink id="settings" label="Settings" current={route.section === 'settings'} className="nav-settings" />
         </nav>
+        <PublicZoneSwitch />
         <StatusBlock />
       </aside>
 
@@ -120,6 +123,11 @@ export default function App() {
 
         {searching ? (
           <SearchResults query={query} onDone={() => setQuery('')} />
+        ) : blocked ? (
+          <section className="card pz-note" aria-labelledby="pz-note-h">
+            <h2 className="h2" id="pz-note-h">{def.label} is hidden</h2>
+            <button type="button" className="btn" onClick={() => setPublicZone(false)}>Turn off Public zone</button>
+          </section>
         ) : (
           <div className="stack" style={{ gap: 18 }}>
             {def.subs.length > 1 && (
@@ -148,7 +156,19 @@ function NavLink({ id, label, current, className = '' }: { id: SectionId; label:
   );
 }
 
+// The Public zone switch in the sidebar, for the laptop. On a phone it lives in Settings.
+function PublicZoneSwitch() {
+  const on = usePublicZone();
+  return (
+    <button type="button" className={`pz-switch${on ? ' on' : ''}`} role="switch" aria-checked={on} onClick={() => setPublicZone(!on)}>
+      <span className="pz-track" aria-hidden="true"><span className="pz-knob" /></span>
+      <span className="pz-name">Public zone</span>
+    </button>
+  );
+}
+
 function StatusBlock() {
+  const publicZone = usePublicZone();
   const calendarSyncedAt = useMeta<string | null>('calendarSyncedAt', null);
   const watchSyncedAt = useMeta<string | null>('watchSyncedAt', null);
   const snap = useMeta<MoneySnapshot | null>('moneySnapshot', null);
@@ -165,11 +185,13 @@ function StatusBlock() {
   return (
     <div className="status" aria-label="Status">
       <span className="status-line"><span className={`dot${calendarSyncedAt ? '' : ' off'}`} />Calendar {syncLabel(calendarSyncedAt)}</span>
+      {!publicZone && <>
       <span className="status-line"><span className={`dot${watchSyncedAt ? '' : ' off'}`} />Apple Watch {syncLabel(watchSyncedAt)}</span>
       <span className="status-line">
         <span className={`dot ${exportDot}`} />
         {exportDate ? `Rocket Money export ${shortDate(exportDate)}, ${dueIn! < 0 ? 'overdue since' : 'next due'} ${shortDate(due!)}` : 'No Rocket Money export yet'}
       </span>
+      </>}
       <SyncLine />
       <a className="status-line" href={hrefFor('settings')} style={{ minHeight: 32 }}>Settings and backups</a>
     </div>

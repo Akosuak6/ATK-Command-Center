@@ -969,3 +969,56 @@ button.scell { padding: 0; font: inherit; cursor: pointer; min-width: 0; }
 button.scell:disabled { cursor: default; }
 button.scell:not(:disabled):hover, button.scell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tile-grid.heat button.scell:not(:disabled):hover { outline-width: 1px; }
+
+/* One feed: paste box, rating and one thought on every card, rare actions in a small menu */
+.paste-card { gap: 10px; }
+.paste-kind { display: flex; align-items: center; gap: 10px; }
+.paste-kind .lbl { white-space: nowrap; margin: 0; }
+.paste-kind .field { flex: 1; min-width: 0; }
+.feed-card { position: relative; }
+.feed-card .anchor { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
+.feed-meta .more { margin-left: auto; }
+.feed-act { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -6px -6px; }
+.saved-pill { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 8px; }
+.thought { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.thought-box {
+  width: 100%; min-height: 44px; resize: none; overflow: hidden; font: inherit; font-size: 15px; line-height: 1.5;
+  color: var(--note-ink); background: var(--surface-2); border: 1px solid transparent; border-radius: 10px; padding: 10px 12px;
+}
+.thought-box::placeholder { color: var(--muted); }
+.thought-box:focus { outline: none; border-color: var(--border-2); background: var(--card); }
+.thought-save { align-self: flex-end; min-height: 40px; }
+:root[data-theme='moody'] .thought-box { background: var(--surface-3); color: var(--ink); }
+.more { position: relative; }
+.more-btn { width: 40px; height: 36px; display: grid; place-items: center; border: none; background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; margin: -6px -8px -6px 0; }
+.more-btn:hover, .more-btn[aria-expanded='true'] { background: var(--surface-2); color: var(--ink); }
+.more-menu {
+  position: absolute; right: -4px; top: calc(100% + 4px); z-index: 20; min-width: 170px; display: flex; flex-direction: column;
+  background: var(--card); border: 1px solid var(--border-2); border-radius: 12px; padding: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+.more-item { text-align: left; min-height: 44px; padding: 0 12px; border: none; background: transparent; color: var(--ink); font: inherit; font-size: 14px; border-radius: 8px; cursor: pointer; }
+.more-item:hover, .more-item:focus-visible { background: var(--surface-2); }
+.more-item.danger { color: var(--rust); }
+.feed-card.has-cover { overflow: visible; }
+.feed-card.has-cover > .dump-cover, .feed-card.has-cover > .video-cover, .feed-card.has-cover > .video-frame { border-radius: 14px 14px 0 0; overflow: hidden; }
+
+/* Public zone switch in the sidebar */
+.pz-switch { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 10px; border-radius: 10px; border: 1px solid rgba(233, 225, 210, 0.18); background: transparent; color: var(--cream); cursor: pointer; text-align: left; font: inherit; }
+.pz-switch:hover { background: rgba(233, 225, 210, 0.08); }
+.pz-track { flex: none; width: 36px; height: 22px; border-radius: 999px; background: rgba(233, 225, 210, 0.22); position: relative; transition: background 0.2s; }
+.pz-knob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--cream); transition: transform 0.2s; }
+.pz-switch.on .pz-track { background: var(--cream); }
+.pz-switch.on .pz-knob { transform: translateX(14px); background: var(--navy); }
+.pz-name { font-size: 13px; font-weight: 600; }
+.pz-note { align-items: flex-start; }
+@media (max-width: 760px) { .pz-switch { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pz-track, .pz-knob { transition: none; } }
+
+/* Award picks: which shows a film or series was up at */
+.award-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.award-lines li { font-size: 13px; line-height: 1.4; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed-head, .feed-head-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pick-head { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: start; }
+.pick-poster { display: block; border-radius: 8px; overflow: hidden; background: var(--track); aspect-ratio: 2 / 3; }
+.pick-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pick-head .award-lines li { white-space: normal; }

@@ -82,9 +82,9 @@ export async function previewWithCover(url: string) {
       cover = await coverFromImageUrl(t, 300);
       if (cover) break;
     }
-    return { title: p?.title || undefined, siteName: 'YouTube', cover };
+    return { title: p?.title || undefined, siteName: 'YouTube', cover, description: p?.description };
   }
   cover = p?.image ? await coverFromImageUrl(p.image) : undefined;
   const siteName = kind.kind === 'pinterest' ? 'Pinterest' : p?.siteName;
-  return { title: p?.title, siteName, cover };
+  return { title: p?.title, siteName, cover, description: p?.description };
 }

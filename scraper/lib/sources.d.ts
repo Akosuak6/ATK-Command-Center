@@ -1,6 +1,6 @@
 // Types for sources.js, used by the app.
 import type { FeedDomain } from './topics';
-export type SourceGroup = 'health' | 'fashion' | 'search' | 'keywords' | 'linkedin' | 'custom';
+export type SourceGroup = 'health' | 'fashion' | 'film' | 'search' | 'keywords' | 'linkedin' | 'custom';
 export interface SourceDef {
   id: string;
   name: string;
