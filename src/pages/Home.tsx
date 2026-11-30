@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { db, setMeta, uid, useMeta, useTable } from '../lib/db';
 import { hrefFor } from '../lib/router';
-import { addDays, bannerDate, clock12, longDate, sameMonth, titleCase, todayISO } from '../lib/format';
+import { addDays, bannerDate, clock12, longDate, sameMonth, shortDate, titleCase, todayISO } from '../lib/format';
 import { goalProgress, learningScore, moneyScore, recovery, socialScore } from '../lib/calc';
 import type { ClassType, Facial, Goal, Habit, HealthDay, Horizon, MoneySnapshot, PayeeRule, SkincareStep } from '../lib/types';
 import { addFoundBooks } from '../lib/booklist';
@@ -255,12 +255,17 @@ function useDayRows(date: string, open: { workout: () => void; reading: () => vo
   return { rows, readingHabit, dayComplete };
 }
 
-// Today's quick log: one tap for each routine, and today's to-dos underneath.
+// Today's quick log: one tap for each routine, and the day's to-dos underneath. The arrows step back
+// to a day you forgot to log, with its routines and to-dos.
 function DailyLog({ today }: { today: string }) {
   const periodGoals = useTable(db.periodGoals, 'order');
   const [logging, setLogging] = useState(false);
   const [readingOpen, setReadingOpen] = useState(false);
-  const { rows, readingHabit, dayComplete } = useDayRows(today, { workout: () => setLogging(true), reading: () => setReadingOpen(true) });
+  const [back, setBack] = useState(0);
+  const date = addDays(today, -back);
+  const isToday = back === 0;
+  const dayTitle = isToday ? 'Today' : back === 1 ? 'Yesterday' : `${DOW3[new Date(`${date}T12:00:00`).getDay()]}, ${shortDate(date)}`;
+  const { rows, readingHabit, dayComplete } = useDayRows(date, { workout: () => setLogging(true), reading: () => setReadingOpen(true) });
 
   const done = rows.filter((r) => r.done).length;
   let streak = 0;
@@ -270,21 +275,30 @@ function DailyLog({ today }: { today: string }) {
     : rows.length - done === 1 ? 'One more for a full day'
     : done * 2 >= rows.length ? `${rows.length - done} to go, you are on a roll`
     : 'Good start, keep it rolling';
-  const key = `D:${today}`;
+  const key = `D:${date}`;
   const todos = periodGoals.filter((g) => g.period === key);
 
   return (
     <section className="card" aria-labelledby="today-h">
-      <h2 className="h2" id="today-h">Today</h2>
+      <div className="today-head">
+        <h2 className="h2" id="today-h" aria-live="polite">{dayTitle}</h2>
+        <span className="today-nav">
+          {!isToday && <button type="button" className="btn-text" onClick={() => setBack(0)}>Today</button>}
+          <button type="button" className="icon-btn" aria-label="Previous day" onClick={() => setBack(back + 1)}><IconChevronLeft /></button>
+          <button type="button" className="icon-btn" aria-label="Next day" disabled={isToday} onClick={() => setBack(Math.max(0, back - 1))}><IconChevronRight /></button>
+        </span>
+      </div>
       <div className="today-hero">
-        <span className="today-big" aria-label={`${done} of ${rows.length} done today`}><span className="chrome-text">{done}</span><small>of {rows.length}</small></span>
+        <span className="today-big" aria-label={`${done} of ${rows.length} done ${isToday ? 'today' : dayTitle}`}><span className="chrome-text">{done}</span><small>of {rows.length}</small></span>
         <span className="today-side">
-          <span className="today-cap">done today</span>
+          <span className="today-cap">{isToday ? 'done today' : 'done'}</span>
           <span className="today-bar" aria-hidden="true"><i style={{ width: `${rows.length ? (done / rows.length) * 100 : 0}%` }} /></span>
-          <span className="today-meta">
-            <span className={`streak${streak >= 2 ? ' hot' : ''}`}>{streak >= 1 ? `${streak} day${streak === 1 ? '' : 's'} in a row` : 'Start a streak today'}</span>
-          </span>
-          <span className="quip">{quip}</span>
+          {isToday && <>
+            <span className="today-meta">
+              <span className={`streak${streak >= 2 ? ' hot' : ''}`}>{streak >= 1 ? `${streak} day${streak === 1 ? '' : 's'} in a row` : 'Start a streak today'}</span>
+            </span>
+            <span className="quip">{quip}</span>
+          </>}
         </span>
       </div>
       <div className="crows">
@@ -292,17 +306,17 @@ function DailyLog({ today }: { today: string }) {
           <CheckRow key={r.key} num={String(i + 1).padStart(2, '0')} text={r.text} sub={r.sub} done={r.done} onToggle={r.toggle} extra={r.extra} />
         ))}
       </div>
-      <span className="lbl" style={{ marginTop: 4 }}>To-dos for today</span>
+      <span className="lbl" style={{ marginTop: 4 }}>{isToday ? 'To-dos for today' : 'To-dos'}</span>
       <CheckRows
         items={todos.map((g) => ({ id: g.id, text: g.text, done: g.done }))}
         onToggle={(id) => { const g = todos.find((x) => x.id === id); if (g) void db.periodGoals.update(id, { done: !g.done }); }}
         onEdit={(id, text) => void db.periodGoals.update(id, { text })}
         onDelete={(id) => void db.periodGoals.delete(id)}
         onAdd={(text) => void db.periodGoals.add({ id: uid(), period: key, text, done: false, order: Date.now() })}
-        addLabel="Add a to-do for today"
+        addLabel={isToday ? 'Add a to-do for today' : `Add a to-do for ${dayTitle}`}
       />
-      <QuickWorkout open={logging} onClose={() => setLogging(false)} today={today} />
-      <ReadingLog open={readingOpen} onClose={() => setReadingOpen(false)} today={today} habit={readingHabit} />
+      <QuickWorkout open={logging} onClose={() => setLogging(false)} today={date} />
+      <ReadingLog open={readingOpen} onClose={() => setReadingOpen(false)} today={date} habit={readingHabit} />
     </section>
   );
 }

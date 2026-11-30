@@ -1022,3 +1022,9 @@ button.scell:not(:disabled):hover, button.scell:focus-visible { outline: 2px sol
 .pick-poster { display: block; border-radius: 8px; overflow: hidden; background: var(--track); aspect-ratio: 2 / 3; }
 .pick-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pick-head .award-lines li { white-space: normal; }
+
+/* Today card: step back to a day you forgot to log */
+.today-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.today-nav { display: flex; align-items: center; gap: 6px; flex: none; }
+.today-nav .icon-btn { width: 36px; height: 36px; }
+.today-nav .icon-btn:disabled { opacity: 0.35; cursor: default; }
