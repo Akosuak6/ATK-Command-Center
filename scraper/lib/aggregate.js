@@ -102,6 +102,8 @@ async function collect(src, opts) {
       let summary = raw.summary;
       // Google News descriptions repeat the headline and the publisher; they add nothing.
       if (isGoogle || titleKey(summary).startsWith(titleKey(title).slice(0, 40))) summary = '';
+      // Link aggregators describe a story only by its links and points.
+      if (src.siteAsSource || /^comments$/i.test((summary || '').trim())) summary = '';
       const time = raw.date ? Date.parse(raw.date) : now;
       if (time < cutoff || time > now + 86400000) continue;
       if (src.broad && isNoise(title)) continue;
@@ -112,7 +114,7 @@ async function collect(src, opts) {
       const keywords = matchKeywords(text, opts.compiledKeywords);
       if (src.keyword && !keywords.includes(src.keyword)) keywords.unshift(src.keyword);
       if (src.keep === 'match' && matched.length === 0 && keywords.length === 0) continue;
-      const topics = matched.length ? matched : (src.topics ?? []);
+      const topics = src.always ? [...new Set([...(src.topics ?? []), ...matched])] : matched.length ? matched : (src.topics ?? []);
       if (topics.length === 0 && keywords.length === 0) continue;
       const crosses = topics.filter((t) => TOPIC_BY_ID[t]?.cross).length;
       const rel = (src.weight ?? 1) * (1 + 0.2 * Math.min(3, Math.max(0, matched.length - 1)) + (crosses ? 0.2 : 0)) * (keywords.length ? 1.25 : 1);
@@ -123,12 +125,12 @@ async function collect(src, opts) {
         url: raw.url,
         title,
         summary,
-        source: /linkedin\.com/.test(site) ? 'LinkedIn' : source,
+        source: /linkedin\.com/.test(site) ? 'LinkedIn' : src.siteAsSource ? site : source,
         site,
         sourceId: src.id,
         date: new Date(time).toISOString(),
         image: raw.image || '',
-        author: raw.author || '',
+        author: src.siteAsSource ? '' : raw.author || '',
         topics,
         keywords,
         rel: Math.round(rel * 1000) / 1000,

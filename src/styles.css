@@ -1039,3 +1039,7 @@ button.scell:not(:disabled):hover, button.scell:focus-visible { outline: 2px sol
   .bucket-stats .num { font-size: 28px; }
   .bucket-stats > :nth-child(3) .num { font-size: 20px; }
 }
+
+/* Home subtabs sit in the middle; the auto margins keep them scrollable if they ever overflow */
+.subtabs.center > :first-child { margin-left: auto; }
+.subtabs.center > :last-child { margin-right: auto; }

@@ -16,13 +16,13 @@ import { useFocusItem } from '../components/Search';
 import { LinkMedia } from '../components/LinkMedia';
 import { linkKind } from '../lib/links';
 import { DUMP_LABEL, DUMP_PLURAL, DUMP_TAG, DUMP_TYPES, addDumpItem, fillFromLink, typeForLink } from './Dump';
-import { fillBlurb, findBlurb } from '../lib/blurb';
+import { fillBlurb, fillStoryBlurb, findBlurb } from '../lib/blurb';
 import { interleave, useAwardRecs } from '../lib/awards';
 
 // One feed: the stories pulled for you and everything you saved, rated and wrote about, in one scroll.
 // Rating a story or writing a thought saves it to your Dump.
 
-type Lens = 'all' | 'saved' | 'watch' | 'keywords' | 'health' | 'fashion' | 'film' | 'ai' | 'consumer' | 'linkedin';
+type Lens = 'all' | 'saved' | 'watch' | 'keywords' | 'health' | 'fashion' | 'film' | 'tech' | 'ai' | 'consumer' | 'linkedin';
 interface Entry { item: FeedItem; saved?: DumpItem; story: boolean; pick?: boolean }
 const FILM_TOPICS = new Set(TOPICS.filter((t) => t.group === 'film').map((t) => t.id));
 const PAGE = 24;
@@ -373,6 +373,12 @@ function FeedCard({ entry, keywords, isNew, imageBroken, onBrokenImage, onTopic 
   const tags = story ? orderedTopics(i.topics).slice(0, Math.max(1, 3 - keywords.length)) : [];
   const blurb = i.summary || saved?.blurb || '';
   useEffect(() => { if (saved && saved.blurb === undefined && !i.summary) fillBlurb(saved); }, [saved, i.summary]);
+  useEffect(() => {
+    if (!story || pick || saved || i.summary || i.noBlurb || !i.url) return;
+    fillStoryBlurb(i.id, i.url, i.title, (summary) => (i.manual
+      ? db.feedPosts.update(i.id, { summary })
+      : feedDb.items.update(i.id, summary ? { summary } : { noBlurb: true })));
+  }, [story, pick, saved, i.id, i.url, i.title, i.summary, i.noBlurb, i.manual]);
 
   const menu: { label: string; danger?: boolean; run: () => void }[] = [];
   if (saved && !saved.photo && i.url) {
@@ -531,7 +537,7 @@ function MoreMenu({ label, items }: { label: string; items: { label: string; dan
   );
 }
 
-const GROUP_ORDER: SourceGroup[] = ['health', 'fashion', 'film', 'search', 'linkedin'];
+const GROUP_ORDER: SourceGroup[] = ['health', 'fashion', 'film', 'tech', 'search', 'linkedin'];
 const DOMAIN_OPTIONS = [{ value: 'health', label: 'Healthcare' }, { value: 'fashion', label: 'Fashion' }, { value: 'both', label: 'Both' }] as const;
 
 function FeedSettingsSheet({ open, onClose, settings: stored, status, onChanged }: { open: boolean; onClose: () => void; settings: FeedSettings; status: FeedSourceStatus[]; onChanged: () => void }) {
@@ -599,8 +605,8 @@ function FeedSettingsSheet({ open, onClose, settings: stored, status, onChanged 
       <section className="stack-s" aria-labelledby="ft-h">
         <h3 className="lbl" id="ft-h">Topics you follow</h3>
         <span className="sub">Turn a topic off to hide its stories. Pasted and saved stories always stay.</span>
-        {(['health', 'fashion', 'film'] as const).map((g) => (
-          <div className="chips" role="group" aria-label={g === 'health' ? 'Healthcare topics' : g === 'fashion' ? 'Fashion topics' : 'Film and TV topics'} key={g}>
+        {(['health', 'fashion', 'film', 'tech'] as const).map((g) => (
+          <div className="chips" role="group" aria-label={g === 'health' ? 'Healthcare topics' : g === 'fashion' ? 'Fashion topics' : g === 'film' ? 'Film and TV topics' : 'Tech topics'} key={g}>
             {TOPICS.filter((t) => t.group === g).map((t) => (
               <button key={t.id} type="button" className="chip" aria-pressed={!muted.has(t.id)}
                 onClick={() => void save({ mutedTopics: muted.has(t.id) ? settings.mutedTopics.filter((x) => x !== t.id) : [...settings.mutedTopics, t.id] })}>

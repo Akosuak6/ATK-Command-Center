@@ -115,6 +115,8 @@ async function mergeItems(incoming: Incoming[]) {
     return {
       ...it,
       image: it.image || ex?.image || undefined,
+      summary: it.summary || ex?.summary || '',
+      noBlurb: ex?.noBlurb,
       keywords: [...new Set([...(it.keywords ?? []), ...(ex?.keywords ?? [])])],
       firstSeen: ex?.firstSeen ?? now,
       read: ex?.read
@@ -207,7 +209,7 @@ export function topicTagClass(id: string) {
   if (!t) return 'tag t-plain';
   if (t.cross === 'ai') return 'tag t-learn';
   if (t.cross === 'consumer') return 'tag t-money';
-  return t.group === 'health' ? 'tag t-health' : t.group === 'film' ? 'tag t-work' : 'tag t-social';
+  return t.group === 'health' ? 'tag t-health' : t.group === 'film' ? 'tag t-work' : t.group === 'tech' ? 'tag t-learn' : 'tag t-social';
 }
 
 // The intersections first (they are the rarer, more specific tags), then the rest in topic order.

@@ -13,6 +13,7 @@ export function shortBlurb(raw = ''): string {
   const s = raw
     .replace(/https?:\/\/\S+/g, '')
     .replace(/([a-z])\.([A-Z])/g, '$1. $2')
+    .replace(/\s*[—–]\s*/g, ', ') // no dashes in the app's copy
     .replace(/\s*\([^)]*:[^)]*\)/g, '')
     .replace(/(^|\s)#\w+/g, ' ')
     .replace(/\s*\([^)]*\)/g, (m) => (m.length > 40 ? '' : m)) // long asides like pronunciations
@@ -50,6 +51,9 @@ async function wikiBlurb(title: string, kind: 'film' | 'TV series'): Promise<str
 export async function findBlurb(d: Pick<DumpItem, 'url' | 'title' | 'type'>): Promise<string> {
   if (d.url) {
     const p = await fetchPreview(d.url);
+    // No answer at all (offline, a paused tab, a page that would not load): try again another time
+    // rather than remembering that there is no blurb.
+    if (!p && d.type !== 'Film' && d.type !== 'TV show') throw new Error('preview unavailable');
     const found = shortBlurb(p?.description);
     // A description that only repeats the title says nothing new.
     if (found && found.slice(0, 50).toLowerCase() !== d.title.slice(0, 50).toLowerCase()) return found;
@@ -60,23 +64,33 @@ export async function findBlurb(d: Pick<DumpItem, 'url' | 'title' | 'type'>): Pr
 
 // Look up blurbs a few at a time, once per item, while you are online.
 const tried = new Set<string>();
-const queue: DumpItem[] = [];
+const queue: { key: string; find: () => Promise<string>; keep: (blurb: string) => unknown }[] = [];
 let running = 0;
 
-export function fillBlurb(d: DumpItem) {
-  if (d.blurb !== undefined || tried.has(d.id) || typeof navigator === 'undefined' || !navigator.onLine) return;
-  tried.add(d.id);
-  queue.push(d);
+function enqueue(key: string, find: () => Promise<string>, keep: (blurb: string) => unknown) {
+  if (tried.has(key) || typeof navigator === 'undefined' || !navigator.onLine) return;
+  tried.add(key);
+  queue.push({ key, find, keep });
   pump();
 }
 
 function pump() {
   while (running < 3 && queue.length) {
-    const d = queue.shift()!;
+    const job = queue.shift()!;
     running++;
-    findBlurb(d)
-      .then((blurb) => db.dump.update(d.id, { blurb }))
-      .catch(() => { tried.delete(d.id); })
+    job.find()
+      .then((b) => job.keep(b))
+      .catch(() => { tried.delete(job.key); })
       .finally(() => { running--; pump(); });
   }
+}
+
+export function fillBlurb(d: DumpItem) {
+  if (d.blurb !== undefined) return;
+  enqueue(`d:${d.id}`, () => findBlurb(d), (blurb) => db.dump.update(d.id, { blurb }));
+}
+
+// A story that came without a summary, like a Hacker News headline: its page's own description.
+export function fillStoryBlurb(id: string, url: string, title: string, keep: (summary: string) => unknown) {
+  enqueue(`s:${id}`, () => findBlurb({ url, title, type: 'Article' }), keep);
 }

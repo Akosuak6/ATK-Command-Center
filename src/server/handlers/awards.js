@@ -42,6 +42,7 @@ const plainTitle = (t) => t.replace(/\s*\((?:\d{4} )?(?:American |British )?(?:f
 function shortBlurb(raw = '') {
   const s = String(raw)
     .replace(/([a-z])\.([A-Z])/g, '$1. $2') // paragraphs joined without a space
+    .replace(/\s*[—–]\s*/g, ', ') // no dashes in the app's copy
     .replace(/\s*\([^)]*:[^)]*\)/g, '') // "(Portuguese: O Agente Secreto)"
     .replace(/\s*\([^)]{40,}\)/g, '')
     .replace(/\s+/g, ' ')

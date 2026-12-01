@@ -1,6 +1,6 @@
 // Types for topics.js, used by the app.
 export type FeedDomain = 'health' | 'fashion' | 'both' | '';
-export interface TopicDef { id: string; label: string; group: 'health' | 'fashion' | 'film'; cross?: 'ai' | 'consumer' | 'tech'; rules: string[][] }
+export interface TopicDef { id: string; label: string; group: 'health' | 'fashion' | 'film' | 'tech'; cross?: 'ai' | 'consumer' | 'tech'; rules: string[][] }
 export interface LensDef { id: string; label: string; topics: string[] }
 export const TOPICS: TopicDef[];
 export const TOPIC_BY_ID: Record<string, TopicDef>;

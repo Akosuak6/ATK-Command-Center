@@ -7,11 +7,14 @@
 //   'match' keeps only stories that match at least one topic. Broad magazines use 'match'.
 // broad: also drop shopping lists and horoscopes.
 // weight: how much the source counts when ranking. Niche, high signal sources sit above 1.
+// always: every story keeps the source's topics, on top of any it matches.
+// siteAsSource: a link aggregator: name each story by the site it links to, with no summary or poster name.
 
 export const GROUP_LABELS = {
   health: 'Healthcare news',
   fashion: 'Fashion and retail',
   film: 'Film and TV awards',
+  tech: 'Tech',
   search: 'Topic searches (Google News)',
   keywords: 'Your keywords (Google News)',
   linkedin: 'LinkedIn articles (via Google News)',
@@ -60,6 +63,9 @@ export const SOURCES = [
   { id: 'indiewire-awards', name: 'IndieWire', url: 'https://www.indiewire.com/c/awards/feed/', domain: '', keep: 'match', group: 'film', weight: 1.05 },
   { id: 'thr-awards', name: 'The Hollywood Reporter', url: 'https://www.hollywoodreporter.com/t/awards/feed/', domain: '', keep: 'match', group: 'film', weight: 1 },
   gn('gn-awards', 'Award season', 'Oscars OR "Golden Globes" OR "SAG Awards" OR "Actor Awards" OR "Critics Choice" OR "Spirit Awards" OR "Gotham Awards" OR Emmys nominations', '', [], { keep: 'match', group: 'film' }),
+
+  // Tech: the Hacker News front page, through hnrss.org (Hacker News itself turns away feed readers at times).
+  { id: 'hacker-news', name: 'Hacker News', url: 'https://hnrss.org/frontpage?count=30', domain: '', keep: 'all', topics: ['hacker-news'], always: true, siteAsSource: true, group: 'tech', weight: 0.95 },
 
   // Topic searches. Google News reads full articles, so these catch stories whose headlines never name the topic,
   // and publishers without a feed of their own (WGSN, The Business of Fashion, Vogue Business).

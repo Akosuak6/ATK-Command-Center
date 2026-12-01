@@ -131,7 +131,7 @@ export default function App() {
         ) : (
           <div className="stack" style={{ gap: 18 }}>
             {def.subs.length > 1 && (
-              <nav aria-label="Subpages" className="subtabs">
+              <nav aria-label="Subpages" className={`subtabs${def.id === 'home' ? ' center' : ''}`}>
                 {def.subs.map(([id, label]) => (
                   <a key={id} className="subtab" href={hrefFor(def.id, id)} aria-current={route.sub === id ? 'page' : undefined}>{label}</a>
                 ))}

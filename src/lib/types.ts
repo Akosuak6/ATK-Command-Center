@@ -359,6 +359,7 @@ export interface FeedItem {
   awards?: string[]; // award picks: "Oscars: won Best Picture and 2 more"
   work?: 'Film' | 'TV show'; // award picks: saved to your watchlist as this
   doc?: boolean; // award picks: a documentary
+  noBlurb?: boolean; // looked for a blurb on its page and found none
 }
 
 // Your feed keywords, sources and topic choices. Stored in meta 'feedSettings', so every device shares them.

@@ -166,7 +166,9 @@ export const TOPICS = [
   { id: 'spirit-awards', label: 'Spirit Awards', group: 'film', rules: [['SPIRIT']] },
   { id: 'gotham-awards', label: 'Gotham Awards', group: 'film', rules: [['GOTHAM']] },
   { id: 'guild-awards', label: 'Guild awards', group: 'film', rules: [['GUILD']] },
-  { id: 'documentaries', label: 'Documentaries', group: 'film', rules: [['DOCS', 'AWARD_ANY']] }
+  { id: 'documentaries', label: 'Documentaries', group: 'film', rules: [['DOCS', 'AWARD_ANY']] },
+  // Tagged by its source, never by words in a headline.
+  { id: 'hacker-news', label: 'Hacker News', group: 'tech', rules: [] }
 ];
 
 export const TOPIC_BY_ID = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
@@ -177,6 +179,7 @@ export const LENSES = [
   { id: 'health', label: 'Healthcare', topics: TOPICS.filter((t) => t.group === 'health').map((t) => t.id) },
   { id: 'fashion', label: 'Fashion', topics: TOPICS.filter((t) => t.group === 'fashion').map((t) => t.id) },
   { id: 'film', label: 'Film and TV', topics: TOPICS.filter((t) => t.group === 'film').map((t) => t.id) },
+  { id: 'tech', label: 'Hacker News', topics: TOPICS.filter((t) => t.group === 'tech').map((t) => t.id) },
   { id: 'ai', label: 'AI', topics: TOPICS.filter((t) => t.cross === 'ai').map((t) => t.id) },
   { id: 'consumer', label: 'Consumers', topics: TOPICS.filter((t) => t.cross === 'consumer').map((t) => t.id) }
 ];
