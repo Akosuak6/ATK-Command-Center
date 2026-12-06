@@ -1052,3 +1052,15 @@ button.scell:not(:disabled):hover, button.scell:focus-visible { outline: 2px sol
 .crow.done .crow-del { margin-right: -4px; }
 .toast.has-action { display: flex; align-items: center; gap: 14px; padding-right: 8px; width: max-content; white-space: nowrap; }
 .toast-action { background: transparent; border: none; color: var(--cream); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 10px; min-height: 36px; cursor: pointer; flex: none; }
+
+/* Past classes: an even grid of square pictures, read across, so rows line up with no gaps */
+.photo-ph { container-type: inline-size; }
+.photo-grid.even { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 16px; align-items: start; }
+.photo-grid.even > * { margin-bottom: 0; }
+.photo-grid.even .photo-media { aspect-ratio: 1 / 1; }
+.photo-grid.even .photo-media img { height: 100%; object-fit: cover; }
+.photo-grid.even .photo-ph { height: 100% !important; }
+.photo-grid.even .stack-fold { grid-column: 1 / -1; }
+.photo-grid.even .stack-deck { padding: 0; }
+.photo-grid.even .stack-deck .photo-media { box-shadow: 5px -5px 0 -1px var(--surface-2), 10px -10px 0 -2px var(--border-2); }
+@media (max-width: 760px) { .photo-grid.even { grid-template-columns: 1fr 1fr; gap: 20px 14px; } }

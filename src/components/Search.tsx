@@ -5,6 +5,7 @@ import { feedDb } from '../lib/feed';
 import { hrefFor } from '../lib/router';
 import { DUMP_TAG, DUMP_LABEL } from '../pages/Dump';
 import { hiddenInPublic, usePublicZone } from '../lib/publicZone';
+import { activityText, isActivity } from '../lib/activities';
 
 interface Result { kind: string; title: string; where: string; tag: string; href: string }
 
@@ -33,7 +34,9 @@ export function SearchResults({ query, onDone }: { query: string; onDone: () => 
     if (has(b.title, b.author, b.review)) results.push({ kind: 'Book', title: b.title, where: 'Bookshelf', tag: 'tag t-plain', href: hrefFor('dump', 'books', b.id) });
   });
   classes.forEach((c) => {
-    if (has(c.name, c.type, c.studio, c.instructor, c.notes)) results.push({ kind: c.type, title: `${c.name}, ${c.studio}`, where: 'Classes', tag: 'tag t-health', href: hrefFor('health', 'classes', c.id) });
+    if (!has(c.name, c.type, c.studio, c.instructor, c.notes)) return;
+    if (isActivity(c)) results.push({ kind: c.type, title: activityText(c), where: 'Workouts', tag: 'tag t-health', href: hrefFor('health', 'workouts') });
+    else results.push({ kind: c.type, title: `${c.name}, ${c.studio}`, where: 'Classes', tag: 'tag t-health', href: hrefFor('health', 'classes', c.id) });
   });
   restaurants.forEach((r) => {
     if (has(r.name, r.cuisine, r.hood)) results.push({ kind: r.cuisine, title: `${r.name}, ${r.hood}`, where: 'Social calendar', tag: 'tag t-social', href: hrefFor('social', 'calendar', r.id) });

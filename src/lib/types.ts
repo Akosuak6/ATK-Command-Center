@@ -39,7 +39,8 @@ export interface Book {
   isbn?: string;
 }
 
-export type ClassType = 'Pilates' | 'Hot Pilates' | 'Yoga' | 'Hot Yoga' | 'Barre' | 'Strength' | 'Spin' | 'HIIT' | 'Boxing' | 'Gym' | 'Run';
+// Walk and Run are activities, logged on their own rather than as a class or a gym visit.
+export type ClassType = 'Pilates' | 'Hot Pilates' | 'Yoga' | 'Hot Yoga' | 'Barre' | 'Strength' | 'Spin' | 'HIIT' | 'Boxing' | 'Gym' | 'Run' | 'Walk';
 
 export interface Studio {
   id: string;
@@ -70,6 +71,8 @@ export interface FitnessClass {
   photo?: string; // JPEG data URL, or an image URL if it could not be copied
   // Scores from 1 to 5 (sweat is no longer asked). Cost is value for money, so higher is better value.
   rSweat?: number; rSculpt?: number; rStudio?: number; rCoach?: number; rCost?: number;
+  minutes?: number; // walks and runs
+  miles?: number; // walks and runs
 }
 
 export interface Priority { id: string; text: string; done: boolean; date: string }

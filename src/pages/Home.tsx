@@ -17,6 +17,7 @@ import { CheckRow, CheckRows } from '../components/CheckRows';
 import { MiniCalendar } from '../components/MiniCalendar';
 import { CLASS_TYPES, nightName } from './Health';
 import { habitCount, habitCountOn } from '../lib/habits';
+import { activityText, isActivity } from '../lib/activities';
 
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const DOW3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -273,7 +274,7 @@ function useDayRows(date: string, open: { workout: () => void; reading: () => vo
   }
   rows.push({
     key: 'workout', group: 'fitness', text: 'Workout', done: workedOut,
-    sub: workedOut ? [...dayClasses.map((c) => `${c.type} at ${c.studio}`), ...(hevyDay ? ['Hevy workout'] : [])].join(', ') : undefined,
+    sub: workedOut ? [...dayClasses.map((c) => (isActivity(c) ? activityText(c) : c.studio ? `${c.type} at ${c.studio}` : c.type)), ...(hevyDay ? ['Hevy workout'] : [])].join(', ') : undefined,
     toggle: workedOut ? () => void removeWorkout() : open.workout,
     open: open.workout
   });
@@ -375,8 +376,8 @@ function DayLog({ pick, onClose }: { pick: { id: SummaryRow['id']; date: string;
   );
 }
 
-// Log a workout in a few taps, at a studio you know or a new one; scores, notes and photos can be
-// added later on the Classes page.
+// Log a workout in a few taps: a class at a studio you know or a new one, the gym, or a walk or run.
+// Scores, notes and photos for a class can be added later on the Classes page.
 const NEW_PLACE = '__new__';
 
 function QuickWorkout({ open, onClose, today }: { open: boolean; onClose: () => void; today: string }) {
@@ -390,8 +391,14 @@ function QuickWorkout({ open, onClose, today }: { open: boolean; onClose: () => 
   const [className, setClassName] = useState('');
   const [newName, setNewName] = useState('');
   const [newHood, setNewHood] = useState('');
+  const [kind, setKind] = useState<'class' | 'Walk' | 'Run'>('class');
+  const [minutes, setMinutes] = useState('');
+  const [miles, setMiles] = useState('');
   useEffect(() => {
     if (!open) return;
+    setKind('class');
+    setMinutes('');
+    setMiles('');
     const first = places[0] ?? NEW_PLACE;
     setPlace(first);
     setType(first === gym?.name ? 'Gym' : (studios.find((s) => s.name === first)?.type ?? 'Pilates'));
@@ -406,7 +413,16 @@ function QuickWorkout({ open, onClose, today }: { open: boolean; onClose: () => 
     if (name === gym?.name) setType('Gym');
     else { const st = studios.find((s) => s.name === name); if (st?.type) setType(st.type); }
   };
+  const saveActivity = async (t: 'Walk' | 'Run') => {
+    const min = Math.round(Number(minutes));
+    const mi = Math.round(Number(miles) * 100) / 100;
+    const extra = { ...(min > 0 ? { minutes: min } : {}), ...(mi > 0 ? { miles: mi } : {}) };
+    await db.classes.add({ id: uid(), date: today, type: t, name: t, studio: '', instructor: '', price: 0, rating: 0, notes: '', ...extra });
+    toast(`Logged ${activityText({ type: t, ...extra }).toLowerCase()}${today === todayISO() ? '' : `, ${longDate(today)}`}`);
+    onClose();
+  };
   const save = async () => {
+    if (kind !== 'class') { await saveActivity(kind); return; }
     let studio = place;
     let location: string | undefined;
     if (place === NEW_PLACE) {
@@ -429,6 +445,13 @@ function QuickWorkout({ open, onClose, today }: { open: boolean; onClose: () => 
   return (
     <Sheet title={today === todayISO() ? 'Log a workout' : `Log a workout, ${longDate(today)}`} open={open} onClose={onClose}>
       <form className="stack-s" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <Chips label="Kind of workout" value={kind} onChange={setKind} options={[{ value: 'class' as const, label: 'Class or gym' }, { value: 'Walk' as const, label: 'Walk' }, { value: 'Run' as const, label: 'Run' }]} />
+        {kind !== 'class' ? (
+          <div className="form-2">
+            <div className="form-col"><label className="lbl" htmlFor="qw-min">Minutes (optional)</label><input id="qw-min" type="number" inputMode="numeric" min={0} className="field" value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="e.g. 45" /></div>
+            <div className="form-col"><label className="lbl" htmlFor="qw-mi">Miles (optional)</label><input id="qw-mi" type="number" inputMode="decimal" min={0} step="0.1" className="field" value={miles} onChange={(e) => setMiles(e.target.value)} placeholder="e.g. 2.5" /></div>
+          </div>
+        ) : <>
         <span className="lbl">Where</span>
         <Chips label="Where" value={place} onChange={choosePlace} options={[...places.map((n) => ({ value: n, label: n })), { value: NEW_PLACE, label: '+ New studio' }]} />
         {place === NEW_PLACE && (
@@ -445,8 +468,9 @@ function QuickWorkout({ open, onClose, today }: { open: boolean; onClose: () => 
             <div className="form-col"><label className="lbl" htmlFor="qw-credits">ClassPass credits (optional)</label><input id="qw-credits" type="number" inputMode="numeric" min={0} className="field" value={credits} onChange={(e) => setCredits(e.target.value)} placeholder="e.g. 12" /></div>
           </div>
         )}
-        <button type="submit" className="btn">Log workout</button>
-        <a className="btn-text" href={hrefFor('health', 'classes')}>Rate it or add notes on the Classes page</a>
+        </>}
+        <button type="submit" className="btn">{kind === 'class' ? 'Log workout' : `Log ${kind.toLowerCase()}`}</button>
+        {kind === 'class' && <a className="btn-text" href={hrefFor('health', 'classes')}>Rate it or add notes on the Classes page</a>}
       </form>
     </Sheet>
   );

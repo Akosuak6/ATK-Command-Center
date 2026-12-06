@@ -13,6 +13,7 @@ import { CheckRows } from '../components/CheckRows';
 import type { Workout } from '../lib/hevy';
 import { onDay } from '../lib/calendars';
 import { habitCount, habitCountOn } from '../lib/habits';
+import { isActivity } from '../lib/activities';
 import { SCORES, classCost, classScore, creditValue, scoreText, studioScores, type ClassPassPlan, type GymMembership } from '../lib/ratings';
 
 interface Memberships { cpMonthly: number; cpCredits: number; cpSince: string; gymName: string; gymMonthly: number; stipend: number; pocketBudget: number }
@@ -80,7 +81,7 @@ export function HealthToday() {
   );
 }
 
-export const CLASS_TYPES: ClassType[] = ['Pilates', 'Hot Pilates', 'Yoga', 'Hot Yoga', 'Barre', 'Strength', 'Spin', 'HIIT', 'Boxing', 'Gym', 'Run'];
+export const CLASS_TYPES: ClassType[] = ['Pilates', 'Hot Pilates', 'Yoga', 'Hot Yoga', 'Barre', 'Strength', 'Spin', 'HIIT', 'Boxing', 'Gym'];
 const classFields: FieldDef<FitnessClass>[] = [
   { key: 'date', label: 'Date', type: 'date' },
   { key: 'type', label: 'Type', type: 'select', options: CLASS_TYPES.map((t) => ({ value: t, label: t })) },
@@ -93,7 +94,7 @@ const classFields: FieldDef<FitnessClass>[] = [
   ...SCORES.map((s) => ({ key: s.key, label: `${s.label} (1 to 5)`, type: 'number' as const, placeholder: s.hint })),
   { key: 'rating', label: 'Overall stars, only used when the three scores are empty', type: 'number' },
   { key: 'notes', label: 'Thoughts', type: 'textarea' },
-  { key: 'photo', label: 'Photo from this class (the studio logo shows if empty)', type: 'image' }
+  { key: 'photo', label: 'Photo from this class (another photo from the same class shows if empty)', type: 'image' }
 ];
 const studioFields: FieldDef<Studio>[] = [
   { key: 'logo', label: 'Logo', type: 'image' },
@@ -190,7 +191,8 @@ async function mergeDuplicateStudios(studios: Studio[]) {
 const ownName = (c: FitnessClass) => !!c.name.trim() && norm(c.name) !== norm(c.type) && norm(c.name) !== `${norm(c.type)} class`;
 
 export function HealthClasses({ focus }: { focus?: string }) {
-  const classes = useTable(db.classes);
+  // Walks and runs live on the Workouts page, not with your classes.
+  const classes = useTable(db.classes).filter((c) => !isActivity(c));
   const studios = useTable(db.studios, 'order');
   const budget = useMeta<number>('fitnessBudget', 250);
   // ClassPass: credits turn into dollars at your plan's cost per credit.
@@ -302,7 +304,15 @@ export function HealthClasses({ focus }: { focus?: string }) {
   });
 
   const logoFor = (studio: string) => studioOf(studio)?.logo;
-  const picked = studioFilter ? studioRows.find((x) => norm(x.name) === norm(studioFilter)) : undefined;
+  // The same class gets the same picture: its own photo, else the latest photo from that class (same name
+  // at the same studio), else the latest photo from any class there, and the studio logo only after that.
+  const latestPhoto = new Map<string, string>();
+  for (const c of [...classes].sort((a, b) => b.date.localeCompare(a.date))) {
+    if (!c.photo) continue;
+    for (const k of [sameClass(c), `studio|${norm(c.studio)}`]) if (!latestPhoto.has(k)) latestPhoto.set(k, c.photo);
+  }
+  const classImage = (c: FitnessClass) => c.photo || latestPhoto.get(sameClass(c)) || (c.studio ? latestPhoto.get(`studio|${norm(c.studio)}`) : undefined) || logoFor(c.studio);
+  const picked =studioFilter ? studioRows.find((x) => norm(x.name) === norm(studioFilter)) : undefined;
 
   const pickStudio = (name: string) => {
     const st = studioOf(name);
@@ -362,7 +372,7 @@ export function HealthClasses({ focus }: { focus?: string }) {
     if (g) g.list.push(c); else groups.push({ key, list: [c] });
   }
   const classCard = (c: FitnessClass, detailed: boolean) => {
-    const img = c.photo || logoFor(c.studio);
+    const img = classImage(c);
     const score = classScore(c);
     const parts = SCORES.filter((sc) => (c[sc.key] ?? 0) > 0).map((sc) => `${sc.label} ${c[sc.key]}`);
     return (
@@ -475,7 +485,7 @@ export function HealthClasses({ focus }: { focus?: string }) {
           <Chips label="Sort" value={sort} onChange={setSort} options={[{ value: 'newest', label: 'Newest' }, { value: 'rating', label: 'Top rated' }, { value: 'price', label: 'Price' }]} />
         </div>
         {shown.length === 0 && <span className="sub">{studioFilter ? `No classes logged at ${studioFilter} yet.` : 'No classes of this type yet.'}</span>}
-        <div className="photo-grid">
+        <div className="photo-grid even">
           {groups.map((g) => {
             // One class, or you are looking at one studio: plain cards.
             if (g.list.length === 1 || studioFilter) return g.list.map((c) => classCard(c, !!studioFilter));
@@ -491,7 +501,7 @@ export function HealthClasses({ focus }: { focus?: string }) {
             }
             // A stack: the latest class on top, cards peeking out behind it.
             const top = g.list[0];
-            const img = top.photo || logoFor(top.studio) || studioPhoto(top.studio);
+            const img = classImage(top);
             const scores = g.list.map(classScore).filter((v) => v > 0);
             const avg = scores.length ? scores.reduce((a, v) => a + v, 0) / scores.length : 0;
             const types = [...new Set(g.list.map((c) => c.type))];
@@ -649,7 +659,8 @@ export function PhotoPlaceholder({ word, seed }: { word: string; seed: string })
   const n = [...seed].reduce((a, c) => a + c.charCodeAt(0), 0);
   return (
     <span className="photo-ph" style={{ background: PLACEHOLDER_BG[n % PLACEHOLDER_BG.length], height: PLACEHOLDER_H[n % PLACEHOLDER_H.length] }} aria-hidden="true">
-      <span className="chrome-text" style={{ fontSize: Math.max(15, Math.min(26, Math.round(170 / Math.max(...word.split(/\s+/).map((w) => w.length), 1)))) }}>{word.toUpperCase()}</span>
+      {/* Sized to the tile, so the longest word fits on one line ("PUREGYM", not "PUREGY M"). */}
+      <span className="chrome-text" style={{ fontSize: `clamp(12px, calc((100cqw - 28px) / ${(Math.max(...word.split(/\s+/).map((w) => w.length), 1) * 0.85).toFixed(2)}), 26px)` }}>{word.toUpperCase()}</span>
     </span>
   );
 }

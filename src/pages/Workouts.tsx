@@ -1,13 +1,64 @@
 import { useEffect, useState } from 'react';
-import { getMeta, setMeta, useMeta } from '../lib/db';
+import { db, getMeta, setMeta, useMeta, useTable } from '../lib/db';
 import { shortDate, todayISO, addDays, sameMonth, weekdayShort } from '../lib/format';
 import { KG_TO_LB, getHevyKey, setHevyKey, setText, syncHevy, weightText, type Workout } from '../lib/hevy';
 import { workoutQuips } from '../lib/quips';
+import { isActivity } from '../lib/activities';
 import { Chips, useToast } from '../components/ui';
+import { IconTrash } from '../components/Icons';
 
 const HOUR = 60 * 60 * 1000;
 
 export function HealthWorkouts() {
+  return (
+    <div className="stack">
+      <HevyWorkouts />
+      <WalksAndRuns />
+    </div>
+  );
+}
+
+// Walks and runs you logged from Today: not a class or a gym visit, but a workout all the same.
+function WalksAndRuns() {
+  const all = useTable(db.classes, 'date', true);
+  const toast = useToast();
+  const [showAll, setShowAll] = useState(false);
+  const list = all.filter(isActivity);
+  const today = todayISO();
+  const month = list.filter((c) => sameMonth(c.date, today));
+  const miles = Math.round(month.reduce((a, c) => a + (c.miles ?? 0), 0) * 10) / 10;
+  const shown = showAll ? list : list.slice(0, 8);
+  const remove = async (id: string) => {
+    const row = list.find((c) => c.id === id);
+    if (!row) return;
+    await db.classes.delete(id);
+    toast(`${row.type} removed`, { label: 'Undo', run: () => void db.classes.put(row) });
+  };
+  return (
+    <section className="card stack" aria-labelledby="walks-h">
+      <div className="row">
+        <h2 className="h2" id="walks-h">Walks and runs</h2>
+        {month.length > 0 && <span className="sub">{month.length} this month{miles ? `, ${miles} mi` : ''}</span>}
+      </div>
+      {list.length === 0 && <p className="empty">Log a walk or run from Today.</p>}
+      <div>
+        {shown.map((c) => (
+          <div className="line" key={c.id}>
+            <span className="workout-date"><span>{weekdayShort(c.date)}</span><span>{shortDate(c.date)}</span></span>
+            <span className="line-main">
+              <strong>{c.type}</strong>
+              {(c.minutes || c.miles) && <span className="sub">{[c.minutes ? `${c.minutes} min` : '', c.miles ? `${c.miles} mi` : ''].filter(Boolean).join(' · ')}</span>}
+            </span>
+            <button type="button" className="icon-btn crow-del" aria-label={`Delete ${c.type.toLowerCase()} on ${shortDate(c.date)}`} onClick={() => void remove(c.id)}><IconTrash /></button>
+          </div>
+        ))}
+      </div>
+      {list.length > 8 && <button type="button" className="btn-text" style={{ alignSelf: 'flex-start' }} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : `Show all ${list.length}`}</button>}
+    </section>
+  );
+}
+
+function HevyWorkouts() {
   const workouts = useMeta<Workout[]>('hevyWorkouts', []);
   const syncedAt = useMeta<string>('hevySyncedAt', '');
   const unit = useMeta<'lb' | 'kg'>('hevyUnit', 'lb');
