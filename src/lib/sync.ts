@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Table, Transaction } from 'dexie';
 import { db } from './db';
+import { runPatches } from './patches';
 
 // Keeps this device's copy (IndexedDB, through Dexie) in step with Neon, through /api/sync.
 //
@@ -161,6 +162,8 @@ export function syncNow(): Promise<void> {
     try {
       await push();
       await pull();
+      // One-time data updates wait for a full download, so they never act on a device that is still empty.
+      await runPatches().catch(() => {});
       const now = new Date().toISOString();
       write(LAST, now);
       setStatus({ state: 'synced', lastSynced: now, message: '' });

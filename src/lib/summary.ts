@@ -124,17 +124,16 @@ export function summaryRows(h: Horizon, p: Period, src: SummarySources, today = 
     }))
   };
 
-  // Skincare: both routines make a full day, one makes half.
-  const am = new Set(src.skin.am);
-  const pm = new Set(src.skin.pm);
-  const skinDay = (d: string) => ((am.has(d) ? 0.5 : 0) + (pm.has(d) ? 0.5 : 0));
-  const skinSince = firstOf([...src.skin.am, ...src.skin.pm]);
-  const skinDays = units.length && skinSince ? daysIn(p, today).filter((d) => am.has(d) && pm.has(d)).length : 0;
+  // Skincare: one check a day. Older days logged as a morning and a night routine count when either was done.
+  const skinSet = new Set([...src.skin.am, ...src.skin.pm]);
+  const skinDay = (d: string) => (skinSet.has(d) ? 1 : 0);
+  const skinSince = firstOf([...skinSet]);
+  const skinDays = daysIn(p, today).filter((d) => skinSet.has(d)).length;
   const skincare: SummaryRow = {
     id: 'skincare', health: true, href: '#/health/routines', title: 'Skincare',
-    value: `${skinDays}/${total}`, sub: 'days with both routines',
-    count: `Both routines ${skinDays} of ${total} days`,
-    cells: units.map((u) => cellFor(u, skinDay, skinSince, today, (done, days) => (days === 1 ? (done >= 1 ? 'Morning and night' : done > 0 ? 'One routine' : 'Not logged') : `${done} of ${plural(days, 'day')}`)))
+    value: `${skinDays}/${total}`, sub: 'days done',
+    count: `Done ${skinDays} of ${total} days`,
+    cells: units.map((u) => cellFor(u, skinDay, skinSince, today, (done, days) => (days === 1 ? (done ? 'Done' : 'Not logged') : `${done} of ${plural(days, 'day')}`)))
   };
 
   // Supplements: taken or not.

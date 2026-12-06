@@ -101,21 +101,34 @@ export function Sheet({ title, open, onClose, children }: { title: string; open:
 }
 
 // Toast
-const ToastCtx = createContext<(msg: string) => void>(() => {});
+// An action, like Undo, stays up a little longer so there is time to tap it.
+export interface ToastAction { label: string; run: () => void }
+const ToastCtx = createContext<(msg: string, action?: ToastAction) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState('');
+  const [action, setAction] = useState<ToastAction | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const show = useCallback((m: string) => {
+  const show = useCallback((m: string, a?: ToastAction) => {
     setMsg(m);
+    setAction(a ?? null);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMsg(''), 3200);
+    timer.current = window.setTimeout(() => { setMsg(''); setAction(null); }, a ? 6000 : 3200);
   }, []);
   return (
     <ToastCtx.Provider value={show}>
       {children}
       <div aria-live="polite" className="sr-live">
-        {msg && <div className="toast" role="status">{msg}</div>}
+        {msg && (
+          <div className={`toast${action ? ' has-action' : ''}`} role="status">
+            <span>{msg}</span>
+            {action && (
+              <button type="button" className="toast-action" onClick={() => { action.run(); window.clearTimeout(timer.current); setMsg(''); setAction(null); }}>
+                {action.label}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </ToastCtx.Provider>
   );

@@ -16,6 +16,7 @@ import { summaryRows, type SummaryRow } from '../lib/summary';
 import { CheckRow, CheckRows } from '../components/CheckRows';
 import { MiniCalendar } from '../components/MiniCalendar';
 import { CLASS_TYPES, nightName } from './Health';
+import { habitCount, habitCountOn } from '../lib/habits';
 
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const DOW3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -202,7 +203,11 @@ function Summary({ h, p }: { h: Horizon; p: Period }) {
 }
 
 type RowGroup = 'skincare' | 'supplements' | 'habits' | 'reading' | 'fitness';
-interface DayRow { key: string; group: RowGroup; text: string; sub?: string; done: boolean; toggle: () => void; extra?: ReactNode }
+// toggle is the box; open, when set, is what tapping the words does (log another workout, pick a book).
+interface DayRow { key: string; group: RowGroup; text: string; sub?: string; done: boolean; toggle: () => void; open?: () => void; extra?: ReactNode }
+
+// Skincare is one check a day. Days logged before it was one check count when either routine was done.
+const skinDone = (skin: { am: string[]; pm: string[] }, d: string) => skin.am.includes(d) || skin.pm.includes(d);
 
 // The daily routines for any day, so today's log and a tapped square in the summary log the same way.
 function useDayRows(date: string, open: { workout: () => void; reading: () => void }) {
@@ -213,45 +218,69 @@ function useDayRows(date: string, open: { workout: () => void; reading: () => vo
   const hevy = useMeta<Workout[]>('hevyWorkouts', []);
   const skin = useMeta<{ am: string[]; pm: string[] }>('skincareLog', { am: [], pm: [] });
   const supLog = useMeta<string[]>('supplementLog', []);
+  const toast = useToast();
   const readingHabit = habits.find((x) => /\bread/i.test(x.name));
 
   const dow = DOW3[new Date(`${date}T12:00:00`).getDay()];
   const runsOnDay = (x: SkincareStep) => !x.days.trim() || x.days.split(/[\s,]+/).includes(dow);
-  const amSteps = skincare.filter((x) => x.time === 'AM' && runsOnDay(x)).length;
-  const pmSteps = skincare.filter((x) => x.time === 'PM' && runsOnDay(x)).length;
+  const skinSteps = skincare.filter(runsOnDay).length;
   const night = nightName(skincare.filter((x) => x.time === 'PM'), dow);
   const dayClasses = classes.filter((c) => c.date === date);
   const hevyDay = hevy.some((w) => w.date === date);
   const workedOut = dayClasses.length > 0 || hevyDay;
 
+  // Unchecking a workout removes what was logged that day, with a moment to undo it.
+  const removeWorkout = async () => {
+    if (!dayClasses.length) { toast('This workout came from Hevy'); return; }
+    const gone = [...dayClasses];
+    await db.classes.bulkDelete(gone.map((c) => c.id));
+    toast(gone.length === 1 ? 'Workout removed' : `${gone.length} workouts removed`, { label: 'Undo', run: () => void db.classes.bulkPut(gone) });
+  };
+
   const rows: DayRow[] = [];
-  if (amSteps) rows.push({ key: 'am', group: 'skincare', text: 'Morning skincare', sub: `${amSteps} steps`, done: skin.am.includes(date), toggle: () => void setMeta('skincareLog', { ...skin, am: toggleIn(skin.am, date) }) });
-  if (pmSteps) rows.push({ key: 'pm', group: 'skincare', text: night === 'Night routine' ? 'Night skincare' : night, sub: `${pmSteps} steps`, done: skin.pm.includes(date), toggle: () => void setMeta('skincareLog', { ...skin, pm: toggleIn(skin.pm, date) }) });
+  if (skinSteps) {
+    const on = skinDone(skin, date);
+    rows.push({
+      key: 'skin', group: 'skincare', text: 'Skincare', sub: night === 'Night routine' ? undefined : night, done: on,
+      toggle: () => void setMeta('skincareLog', on
+        ? { am: skin.am.filter((d) => d !== date), pm: skin.pm.filter((d) => d !== date) }
+        : { am: [...new Set([...skin.am, date])], pm: [...new Set([...skin.pm, date])] })
+    });
+  }
   if (supplements.length) rows.push({ key: 'sup', group: 'supplements', text: 'Supplements', sub: supplements.map((s) => s.name).join(', '), done: supLog.includes(date), toggle: () => void setMeta('supplementLog', toggleIn(supLog, date)) });
   for (const x of habits) {
-    const target = Math.max(1, x.target ?? 1);
-    const count = target > 1 ? x.counts?.[date] ?? (x.done.includes(date) ? target : 0) : x.done.includes(date) ? 1 : 0;
+    const hc = habitCount(x);
+    const { target } = hc;
+    const count = habitCountOn(x, date);
     const setCount = (c: number) => {
       const done = c >= target ? [...new Set([...x.done, date])] : x.done.filter((d) => d !== date);
-      void db.habits.update(x.id, { done, counts: { ...(x.counts ?? {}), [date]: c } });
+      void db.habits.update(x.id, { done, counts: { ...(x.counts ?? {}), [date]: Math.max(0, c) } });
     };
     const isReading = x === readingHabit;
+    const done = count >= target;
     rows.push({
-      key: x.id, group: isReading ? 'reading' : 'habits', text: x.name, done: count >= target,
-      sub: target > 1 ? `${Math.min(count, target)} of ${target} ${x.unit || 'time'}${target === 1 ? '' : 's'}` : undefined,
-      toggle: () => (isReading ? open.reading() : target > 1 ? setCount(count >= target ? 0 : count + 1) : void db.habits.update(x.id, { done: toggleIn(x.done, date) })),
-      extra: target > 1 && count < target ? <button type="button" className="btn2 crow-plus" onClick={() => setCount(count + 1)} aria-label={`Add one ${x.unit || 'time'}`}>+1</button> : undefined
+      key: x.id, group: isReading ? 'reading' : 'habits', text: x.name, done,
+      sub: target > 1 ? hc.progress(count) : undefined,
+      toggle: () => (isReading && !done ? open.reading() : target > 1 ? setCount(done ? 0 : count + 1) : void db.habits.update(x.id, { done: toggleIn(x.done, date) })),
+      open: isReading ? open.reading : undefined,
+      extra: target > 1 ? (
+        <span className="crow-steps">
+          {count > 0 && <button type="button" className="btn2 crow-plus" onClick={() => setCount(count - 1)} aria-label={`Take back ${hc.one}`}>&minus;</button>}
+          {!done && <button type="button" className="btn2 crow-plus" onClick={() => setCount(count + 1)} aria-label={`Add ${hc.one}`}>{hc.plus}</button>}
+        </span>
+      ) : undefined
     });
   }
   rows.push({
     key: 'workout', group: 'fitness', text: 'Workout', done: workedOut,
-    sub: workedOut ? [...dayClasses.map((c) => `${c.type} at ${c.studio}`), ...(hevyDay ? ['Hevy workout'] : [])].join(', ') : 'Tap to log a class or the gym',
-    toggle: open.workout
+    sub: workedOut ? [...dayClasses.map((c) => `${c.type} at ${c.studio}`), ...(hevyDay ? ['Hevy workout'] : [])].join(', ') : undefined,
+    toggle: workedOut ? () => void removeWorkout() : open.workout,
+    open: open.workout
   });
 
-  const dayComplete = (d: string) => (!amSteps || skin.am.includes(d)) && (!pmSteps || skin.pm.includes(d))
+  const dayComplete = (d: string) => (!skinSteps || skinDone(skin, d))
     && (!supplements.length || supLog.includes(d)) && habits.every((x) => x.done.includes(d))
-    && (amSteps > 0 || pmSteps > 0 || supplements.length > 0 || habits.length > 0);
+    && (skinSteps > 0 || supplements.length > 0 || habits.length > 0);
   return { rows, readingHabit, dayComplete };
 }
 
@@ -303,7 +332,7 @@ function DailyLog({ today }: { today: string }) {
       </div>
       <div className="crows">
         {rows.map((r, i) => (
-          <CheckRow key={r.key} num={String(i + 1).padStart(2, '0')} text={r.text} sub={r.sub} done={r.done} onToggle={r.toggle} extra={r.extra} />
+          <CheckRow key={r.key} num={String(i + 1).padStart(2, '0')} text={r.text} sub={r.sub} done={r.done} onToggle={r.toggle} onOpen={r.open} extra={r.extra} />
         ))}
       </div>
       <span className="lbl" style={{ marginTop: 4 }}>{isToday ? 'To-dos for today' : 'To-dos'}</span>
@@ -314,6 +343,7 @@ function DailyLog({ today }: { today: string }) {
         onDelete={(id) => void db.periodGoals.delete(id)}
         onAdd={(text) => void db.periodGoals.add({ id: uid(), period: key, text, done: false, order: Date.now() })}
         addLabel={isToday ? 'Add a to-do for today' : `Add a to-do for ${dayTitle}`}
+        keepDone
       />
       <QuickWorkout open={logging} onClose={() => setLogging(false)} today={date} />
       <ReadingLog open={readingOpen} onClose={() => setReadingOpen(false)} today={date} habit={readingHabit} />
@@ -336,7 +366,7 @@ function DayLog({ pick, onClose }: { pick: { id: SummaryRow['id']; date: string;
       <ReadingLog open={group === 'reading'} onClose={onClose} today={date} habit={readingHabit} />
       <Sheet title={title} open={group === 'skincare' || group === 'supplements' || group === 'habits'} onClose={onClose}>
         <div className="crows">
-          {mine.map((r, i) => <CheckRow key={r.key} num={String(i + 1).padStart(2, '0')} text={r.text} sub={r.sub} done={r.done} onToggle={r.toggle} extra={r.extra} />)}
+          {mine.map((r, i) => <CheckRow key={r.key} num={String(i + 1).padStart(2, '0')} text={r.text} sub={r.sub} done={r.done} onToggle={r.toggle} onOpen={r.open} extra={r.extra} />)}
           {mine.length === 0 && <p className="empty">Nothing to log here yet.</p>}
         </div>
         <button type="button" className="btn" onClick={onClose}>Done</button>

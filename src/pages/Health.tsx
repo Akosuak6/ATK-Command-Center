@@ -12,6 +12,7 @@ import { useFocusItem } from '../components/Search';
 import { CheckRows } from '../components/CheckRows';
 import type { Workout } from '../lib/hevy';
 import { onDay } from '../lib/calendars';
+import { habitCount, habitCountOn } from '../lib/habits';
 import { SCORES, classCost, classScore, creditValue, scoreText, studioScores, type ClassPassPlan, type GymMembership } from '../lib/ratings';
 
 interface Memberships { cpMonthly: number; cpCredits: number; cpSince: string; gymName: string; gymMonthly: number; stipend: number; pocketBudget: number }
@@ -707,14 +708,14 @@ export function HealthRoutines() {
         <div className="stack-s" style={{ gap: 14 }}>
           {habits.map((x) => {
             const n = last7.filter((d) => x.done.includes(d)).length;
-            const target = Math.max(1, x.target ?? 1);
-            const countOn = (d: string) => (target > 1 ? x.counts?.[d] ?? (x.done.includes(d) ? target : 0) : x.done.includes(d) ? 1 : 0);
+            const hc = habitCount(x);
+            const { target } = hc;
+            const countOn = (d: string) => habitCountOn(x, d);
             const setCount = (d: string, c: number) => {
               const done = c >= target ? [...new Set([...x.done, d])] : x.done.filter((y) => y !== d);
               void db.habits.update(x.id, { done, counts: { ...(x.counts ?? {}), [d]: c } });
             };
             const todayCount = countOn(today);
-            const unit = x.unit || 'time';
             return (
               <div className="goal" key={x.id}>
                 <div className="row"><span className="goal-t">{x.name}</span><span className={`pct${n < 4 ? ' bad-text' : ''}`}>{n} of 7</span></div>
@@ -724,9 +725,9 @@ export function HealthRoutines() {
                     <span className="habit-pips" aria-hidden="true">
                       {Array.from({ length: target }, (_, i) => <span key={i} className={`pip${i < todayCount ? ' on' : ''}`} />)}
                     </span>
-                    <span className="sub" style={{ flex: 1 }} aria-live="polite">Today {Math.min(todayCount, target)} of {target} {unit}{target === 1 ? '' : 's'}{todayCount >= target ? ', done' : ''}</span>
-                    {todayCount > 0 && <button type="button" className="btn-text" onClick={() => setCount(today, todayCount - 1)} aria-label={`Remove one ${unit}`}>Undo</button>}
-                    <button type="button" className="btn2" onClick={() => setCount(today, todayCount + 1)}>+ 1 {unit}</button>
+                    <span className="sub" style={{ flex: 1 }} aria-live="polite">Today {hc.progress(todayCount)}{todayCount >= target ? ', done' : ''}</span>
+                    {todayCount > 0 && <button type="button" className="btn-text" onClick={() => setCount(today, todayCount - 1)} aria-label={`Take back ${hc.one}`}>Undo</button>}
+                    {todayCount < target && <button type="button" className="btn2" onClick={() => setCount(today, todayCount + 1)}>+ {hc.one}</button>}
                   </div>
                 )}
                 <div className="habit-days" role="group" aria-label={`${x.name}, last 7 days`}>
@@ -781,7 +782,7 @@ export function HealthRoutines() {
       />
       <TableEditor<Habit>
         title="Edit habits" open={edit === 'habits'} onClose={() => setEdit('')} table={db.habits} rows={habits}
-        fields={[{ key: 'name', label: 'Habit', wide: true }, { key: 'target', label: 'Times a day (1 for a simple check)', type: 'number' }, { key: 'unit', label: 'What one tap counts (optional)', placeholder: 'bottle' }, { key: 'order', label: 'Order', type: 'number' }]}
+        fields={[{ key: 'name', label: 'Habit', wide: true }, { key: 'target', label: 'Times a day (1 for a simple check)', type: 'number' }, { key: 'unit', label: 'What one tap counts (optional)', placeholder: 'bottle, or 5k steps' }, { key: 'order', label: 'Order', type: 'number' }]}
         itemName={(x) => x.name} addLabel="Add a habit" make={() => ({ order: habits.length + 1, name: '', done: [], target: 1 })}
       />
       <TableEditor<CareItem>
@@ -852,8 +853,13 @@ function SkincareCard({ steps, onEdit }: { steps: SkincareStep[]; onEdit: () => 
   const am = steps.filter((x) => x.time === 'AM');
   const pm = steps.filter((x) => x.time === 'PM');
   const last6 = Array.from({ length: 6 }, (_, i) => addDays(today, i - 5));
-  const bothDays = last6.filter((d) => skinLog.am.includes(d) && skinLog.pm.includes(d)).length;
-  const toggleIn = (list: string[], d: string) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d]);
+  // One check a day; older days logged as two routines count when either was done.
+  const doneOn = (d: string) => skinLog.am.includes(d) || skinLog.pm.includes(d);
+  const doneDays = last6.filter(doneOn).length;
+  const doneToday = doneOn(today);
+  const toggleToday = () => setMeta('skincareLog', doneToday
+    ? { am: skinLog.am.filter((d) => d !== today), pm: skinLog.pm.filter((d) => d !== today) }
+    : { am: [...new Set([...skinLog.am, today])], pm: [...new Set([...skinLog.pm, today])] });
 
   // The next facial rolls forward past today, so a missed month still points at the next one.
   const next = (() => {
@@ -911,16 +917,9 @@ function SkincareCard({ steps, onEdit }: { steps: SkincareStep[]; onEdit: () => 
           <p className="sub" style={{ marginTop: 8 }}>Every day: {[...am, ...pm].filter((x) => !x.days.trim()).map((x) => x.step).filter((v, i, arr) => arr.indexOf(v) === i).join(', ')}</p>
         </div>
       )}
-      <div className="form-2">
-        {(['am', 'pm'] as const).map((k) => {
-          const on = skinLog[k].includes(today);
-          return (
-            <button key={k} type="button" className="prio-toggle" aria-pressed={on} onClick={() => setMeta('skincareLog', { ...skinLog, [k]: toggleIn(skinLog[k], today) })}>
-              <Checkbox on={on} /><span style={{ fontSize: 14 }}>{k === 'am' ? 'Morning done' : 'Evening done'}</span>
-            </button>
-          );
-        })}
-      </div>
+      <button type="button" className="prio-toggle" style={{ alignSelf: 'flex-start' }} aria-pressed={doneToday} onClick={() => void toggleToday()}>
+        <Checkbox on={doneToday} /><span style={{ fontSize: 14 }}>Done today</span>
+      </button>
       {facial && (
         <div className="line" style={{ borderTop: '1px solid var(--divider)' }}>
           <span className="line-main">
@@ -931,7 +930,7 @@ function SkincareCard({ steps, onEdit }: { steps: SkincareStep[]; onEdit: () => 
         </div>
       )}
       <div className="row row-wrap" style={{ alignItems: 'center' }}>
-        <span className="sub">Both routines done {bothDays} of the last 6 days</span>
+        <span className="sub">Done {doneDays} of the last 6 days</span>
         <EditButton label="Edit skincare steps" onClick={onEdit} />
       </div>
       <Sheet title="Facial" open={settingFacial} onClose={() => setSettingFacial(false)}>

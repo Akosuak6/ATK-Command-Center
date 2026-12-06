@@ -1043,3 +1043,12 @@ button.scell:not(:disabled):hover, button.scell:focus-visible { outline: 2px sol
 /* Home subtabs sit in the middle; the auto margins keep them scrollable if they ever overflow */
 .subtabs.center > :first-child { margin-left: auto; }
 .subtabs.center > :last-child { margin-right: auto; }
+
+/* Today rows: take one back or add one on counted habits, delete a checked to-do, and Undo in a toast */
+.crow-steps { display: inline-flex; gap: 4px; flex: none; }
+.crow-steps .crow-plus { min-width: 40px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.crow-del { border: none; background: transparent; color: var(--muted); flex: none; }
+.crow-del:hover { color: var(--ink); }
+.crow.done .crow-del { margin-right: -4px; }
+.toast.has-action { display: flex; align-items: center; gap: 14px; padding-right: 8px; width: max-content; white-space: nowrap; }
+.toast-action { background: transparent; border: none; color: var(--cream); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 10px; min-height: 36px; cursor: pointer; flex: none; }
