@@ -20,7 +20,7 @@ export function habitCount(x: Pick<Habit, 'target' | 'unit'>): HabitCount {
     const amount = (n: number) => (n === 0 ? '0' : `${Math.round(n * per * 10) / 10}${k}`);
     return {
       target,
-      progress: (c) => `${amount(Math.min(c, target))} of ${amount(target)}`,
+      progress: (c) => `${amount(c)} of ${amount(target)}`,
       plus: `+${amount(1)}`,
       one: `${amount(1)} ${m[3]}`
     };
@@ -28,7 +28,7 @@ export function habitCount(x: Pick<Habit, 'target' | 'unit'>): HabitCount {
   const plural = (n: number) => (n === 1 ? unit : `${unit}s`);
   return {
     target,
-    progress: (c) => `${Math.min(c, target)} of ${target} ${plural(target)}`,
+    progress: (c) => `${c} of ${target} ${plural(target)}`,
     plus: '+1',
     one: `1 ${unit}`
   };

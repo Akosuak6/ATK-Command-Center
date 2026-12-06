@@ -727,7 +727,7 @@ export function HealthRoutines() {
                     </span>
                     <span className="sub" style={{ flex: 1 }} aria-live="polite">Today {hc.progress(todayCount)}{todayCount >= target ? ', done' : ''}</span>
                     {todayCount > 0 && <button type="button" className="btn-text" onClick={() => setCount(today, todayCount - 1)} aria-label={`Take back ${hc.one}`}>Undo</button>}
-                    {todayCount < target && <button type="button" className="btn2" onClick={() => setCount(today, todayCount + 1)}>+ {hc.one}</button>}
+                    <button type="button" className="btn2" onClick={() => setCount(today, todayCount + 1)}>+ {hc.one}</button>
                   </div>
                 )}
                 <div className="habit-days" role="group" aria-label={`${x.name}, last 7 days`}>
@@ -736,7 +736,7 @@ export function HealthRoutines() {
                     return (
                       <button key={d} type="button" className={`habit-day${c > 0 && c < target ? ' partial' : ''}`} aria-pressed={c >= target}
                         aria-label={`${x.name} on ${weekdayShort(d)} ${shortDate(d)}${target > 1 ? `, ${c} of ${target}` : ''}`}
-                        onClick={() => (target > 1 ? setCount(d, (c + 1) % (target + 1)) : db.habits.update(x.id, { done: toggleIn(x.done, d) }))}>
+                        onClick={() => (target > 1 ? setCount(d, c >= target ? 0 : c + 1) : db.habits.update(x.id, { done: toggleIn(x.done, d) }))}>
                         <span>{d === today ? 'Today' : weekdayShort(d)}</span>
                         {target > 1 && <span className="habit-count">{c}/{target}</span>}
                       </button>

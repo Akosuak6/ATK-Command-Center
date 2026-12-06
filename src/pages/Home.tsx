@@ -266,7 +266,7 @@ function useDayRows(date: string, open: { workout: () => void; reading: () => vo
       extra: target > 1 ? (
         <span className="crow-steps">
           {count > 0 && <button type="button" className="btn2 crow-plus" onClick={() => setCount(count - 1)} aria-label={`Take back ${hc.one}`}>&minus;</button>}
-          {!done && <button type="button" className="btn2 crow-plus" onClick={() => setCount(count + 1)} aria-label={`Add ${hc.one}`}>{hc.plus}</button>}
+          <button type="button" className="btn2 crow-plus" onClick={() => setCount(count + 1)} aria-label={`Add ${hc.one}`}>{hc.plus}</button>
         </span>
       ) : undefined
     });
